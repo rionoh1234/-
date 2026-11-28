@@ -25,7 +25,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
   function iceOn(st, d, t) { const S = C.STACK; t = t || S.iceT; d.b.frzN = 0; d.iceT = Math.max(d.iceT || 0, t); d.iceLk = NOW + t + (S.iceLock || 0); if (!d.boss) d.b.stunT = Math.max(d.b.stunT || 0, t); text(st, d.x, d.y - 74, '동결', 'ice', 3); st.shake = Math.max(st.shake || 0, 0.2); fx(st, { type: 'burst', x: d.x, y: d.y - 14, r: 40, ttl: 0.5, elem: 'water' }); }
   const effN = (n) => Math.max(0, (n || 0) - C.STACK.base);   // 효과가 붙는 중첩 수: base중첩까지는 효과 없음(쌓는 영웅 없이도 2~3중첩은 생김 — 쌓는 영웅이 있어야 의미가 있게)
   const windN = (d) => d.b.vsT > 0 && C.STACK ? Math.max(0, (d.b.vsN || 0) - (C.STACK.vulnFrom != null ? C.STACK.vulnFrom : C.STACK.base)) : 0;   // 질풍 중첩: vulnFrom중첩까지는 효과 없음(질풍은 쌓는 영웅 없이도 3~4중첩이 흔해서 문턱을 더 높임)
-  const takeAmp = (d) => (windN(d) > 0 ? 1 + C.STACK.vuln * windN(d) : 1) * (d.grgT > 0 ? 1 + C.GROGGY.vuln : 1);   // 받는 피해 증폭(질풍 중첩 × 그로기) — 타격·지속 피해·천벌 공통
+  const takeAmp = (d) => (windN(d) > 0 ? 1 + C.STACK.vuln * windN(d) : 1) * (d.grgT > 0 ? 1 + C.GROGGY.vuln : 1) * (C.DARKV && d.b.vsT > 0 && d.b.vsN > 0 ? 1 + C.DARKV.v * d.b.vsN : 1);   // 받는 피해 증폭(질풍 중첩 × 그로기) — 타격·지속 피해·천벌 공통
   // ── 영웅 개성(2026-11-27 사용자 '속성 공통 장치 말고 영웅마다 다른 조건'): 고유기 정의의 tr = { k: 종류, v: 값, … }. 눈에 보이는 상태(걸린 디버프·그로기·보호막·체력)에 조건을 건다
   const TR = (a) => a._tr !== undefined ? a._tr : (a._tr = ((a.skills || []).find(k => k.tr) || {}).tr || null);
   const SIGC = (a, skill) => !!(skill && a._sk && a._sk.sig);   // 고유기 타격인가
@@ -39,6 +39,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
       case 'ramp': { if (a._rampU !== d.uid) { a._rampU = d.uid; a._rampN = 0; } const m = 1 + t.v * a._rampN; a._rampN = Math.min(t.max, a._rampN + 1); return m; }   // 나디아: 같은 적을 계속 때릴수록
       case 'wave': return SIGC(a, skill) ? 1 + t.v * Math.min(t.max, a._wave || 0) : 1;   // 세이렌: 지난 고유기에 맞은 적 수만큼
       case 'elems': { if (a._elN == null) a._elN = new Set(st.heroes.map(h => h.elem)).size; return 1 + t.v * Math.max(0, a._elN - 1); }   // 라이나: 편성 속성 종류
+      case 'cdmscale': { if (!SIGC(a, skill)) return 1; const ab = a.b; return 1 + t.v * ((ab.cdmT > 0 ? ab.cdm : 0) + (ab.anT > 0 ? ab.anC || 0 : 0)) * BW(); }   // 닉스: 받고 있는 치명타 피해 버프의 v배만큼 고유기 피해
       case 'aspdscale': { if (!SIGC(a, skill)) return 1; const ab = a.b; return 1 + t.v * ((ab.aspdT > 0 ? ab.aspd : 0) + (ab.anT > 0 ? ab.anS || 0 : 0)) * BW(); }   // 브륀힐드(2026-11-27, 그로기 조건 대신): 받고 있는 공격속도 버프(화면 표시값)의 v배만큼 고유기 피해
       case 'groggy': return SIGC(a, skill) && d.grgT > 0 ? 1 + t.v : 1;   // 브륀힐드: 그로기 중인 적
       case 'buffs': { const ab = a.b; let n = 0; const an = ab.anT > 0; if (ab.atkT > 0 && ab.atk > 0 || an && ab.anA > 0) n++; if (ab.aspdT > 0 && ab.aspd > 0 || an && ab.anS > 0) n++; if (ab.sklT > 0 || an && ab.anK > 0) n++; if (ab.cdmT > 0 || an && ab.anC > 0) n++; if (ab.crtT > 0) n++; if (ab.defT > 0 && ab.def > 0) n++; if (ab.gdrT > 0) n++; if (a.shield > 0) n++; if (ab.gfxT > 0) n++; return 1 + t.v * Math.min(n, t.max); }   // 루시엘: 자기에게 걸린 버프 수
@@ -98,7 +99,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const BW = () => C.BUFF_STR == null ? 1 : C.BUFF_STR;   // 버프·디버프 세기 배율(지속 ×3과 짝 — const/core.js C.BUFF_DUR)
   // 지속 피해 세기(2026-11-25 사용자 '도트딜 유의미하게'): 거는 순간 그 영웅의 스킬 피해·치명타 기대값·상성·보스 피해를 곱해 둔다(예전엔 공격력만 → 일반 치명타의 1/30~1/150). 피해는 건 영웅 몫(dmgOut)으로 셈
-  const dotV = (u, d, k, key) => { let v = effAtk(u) * k; if (u && u.kind === 'hero') { const cr = Math.min(0.95, (u.crit || 0.05) + (u.b.crtT > 0 ? u.b.crt * BW() : 0)), cd = (u.cdmg || 1.5) + ((u.b.cdmT > 0 ? u.b.cdm : 0) + (u.b.anT > 0 ? u.b.anC || 0 : 0)) * BW();
+  const dotV = (u, d, k, key) => { let v = effAtk(u) * k; if (u && u.kind === 'hero') { const cr = Math.min(0.95, (u.crit || 0.05) + (u.b.crtT > 0 ? u.b.crt * BW() : 0)), cd = (u.cdmg || 1.5) * (1 + ((u.b.cdmT > 0 ? u.b.cdm : 0) + (u.b.anT > 0 ? u.b.anC || 0 : 0)) * BW());
     v *= (1 + (u.skillAmp || 0) + ((u.b.sklT > 0 ? u.b.skl : 0) + (u.b.anT > 0 ? u.b.anK || 0 : 0)) * BW()) * (1 + cr * (cd - 1)) * C.elemMult(u.elem, d.elem) * (d.boss && u.bossDmg ? 1 + u.bossDmg : 1) * (C.DOT_MULT || 1); if (key) d.b[key + 'By'] = u; } return v; };
   const effAtk = (u) => u.atk * (1 + (u.b.atk + (u.b.anT > 0 ? u.b.anA || 0 : 0)) * BW()) * (u.enr || 1) * (u.frz ? 1 + u.frz * C.GIM.frenzy.amp : 1) * (u.rmp ? 1 + u.rmp * C.GIM.rampage.amp : 1);
   const effDef = (u) => Math.max(0, u.def * (1 + u.b.def * BW()));
@@ -111,7 +112,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     const atk = effAtk(a), def = effDef(d);
     const el = C.elemMult(a.elem, d.elem);
     const ice = d.iceT > 0 && a.kind === 'hero' && C.STACK; const crit = st.rng() < Math.min(0.95, (a.crit || 0.05) + (a.b && a.b.crtT > 0 ? a.b.crt * BW() : 0)) || !!ice || !!a._fc;   // 동결된 적·사슬에 묶인 적(엘리스)은 무조건 치명타   // b.crt: 아군 치명타 확률 버프(어둠 1번 부가 효과)
-    let v = mult * atk * atk / (atk + def) * el * (crit ? (a.cdmg || 1.5) + (a.b ? ((a.b.cdmT > 0 ? a.b.cdm : 0) + (a.b.anT > 0 ? a.b.anC || 0 : 0)) * BW() : 0) : 1) * (0.92 + st.rng() * 0.16) * (d.b.vulnT > 0 ? 1 + d.b.vuln * BW() : 1) * (d.boss && a.bossDmg ? 1 + a.bossDmg : 1) * (a.kind === 'hero' ? takeAmp(d) : 1) * (ice ? 1 + C.STACK.iceAmp : 1) * (crit && a.kind === 'hero' && (frostGrg(st) ? bound(d) : d.b.slowT > 0) && frostAura(st) ? 1 + frostAura(st) : 1) * (1 - (d.dr || 0)) * (d.b && d.b.gdrT > 0 ? 1 - d.b.gdr * BW() : 1);
+    let v = mult * atk * atk / (atk + def) * el * (crit ? (a.cdmg || 1.5) * (1 + (a.b ? ((a.b.cdmT > 0 ? a.b.cdm : 0) + (a.b.anT > 0 ? a.b.anC || 0 : 0)) * BW() : 0)) : 1)   /* 치명타 피해 버프는 비율(2026-11-29 어둠 정리 — 예전 고정 %p는 치명타 피해가 2800%대로 커지며 3~9%뿐이었음) */ * (0.92 + st.rng() * 0.16) * (d.b.vulnT > 0 ? 1 + d.b.vuln * BW() : 1) * (d.boss && a.bossDmg ? 1 + a.bossDmg : 1) * (a.kind === 'hero' ? takeAmp(d) : 1) * (ice ? 1 + C.STACK.iceAmp : 1) * (crit && a.kind === 'hero' && (frostGrg(st) ? bound(d) : d.b.slowT > 0) && frostAura(st) ? 1 + frostAura(st) : 1) * (1 - (d.dr || 0)) * (d.b && d.b.gdrT > 0 ? 1 - d.b.gdr * BW() : 1);
     return { v: Math.max(1, Math.round(v)), crit, el: el > 1 ? 'adv' : (el < 1 ? 'dis' : null) };
   }
   function hit(st, a, d, mult, skill) {
@@ -121,6 +122,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
       if (a.stkK === undefined) { const s2 = a.skills.find(k => k.stk); a.stkK = s2 ? s2.stk : null; }
       if (a.stkK) { const n = Math.max(0, (d.b[a.stkK[0] + 'N'] || 0) - (a.stkK[2] != null ? a.stkK[2] : C.STACK.base)); if (n > 0) mult *= 1 + a.stkK[1] * n; }   // stk = [디버프, 중첩당 증가, 이 중첩까지는 효과 없음] — 유지형은 높은 중첩을 지켜야 보상(소모형과 같이 쓰면 거의 못 받음)
       if (skill && a._sk && a._sk.eat) { const f = a._sk.eat[0] + 'N', n = effN(d.b[f]); if (n > 0) { mult *= 1 + a._sk.eat[1] * n; if (EAT) EAT.push([d, f]); } } }
+    if (a.kind === 'hero' && skill && a.elem === 'dark' && C.DARKV && d._dvC !== CAST) { d._dvC = CAST; d.b.vsN = Math.min(C.DARKV.max, (d.b.vsT > 0 ? d.b.vsN || 0 : 0) + 1); d.b.vsT = C.DARKV.dur; }   /* 어둠 받피증 중첩(2026-11-29): 어둠 영웅이 스킬을 한 번 쓸 때마다 맞은 적에게 +1(최대 max, dur 유지), 중첩당 받는 피해 +v — 상태 아이콘 '받는 피해 증가 ×n'(b.vsN) */
     if (a.kind === 'hero') { const tm = traitMult(st, a, d, skill); if (tm !== 1) mult *= tm;
       if (a.bzT > 0 && a.sacP) { const [sp, fl, sk2, cap] = a.sacP; if (a.hp / a.maxHp > fl && (a.sacAcc || 0) < (cap || 9)) { a.hp -= a.maxHp * sp; a.sacAcc = (a.sacAcc || 0) + sp; } mult *= 1 + sk2 * (a.sacAcc || 0); }   // 바알: 광란 중 공격할 때마다 체력을 바치고, 바친 누적량만큼 피해 증가
       if (skill && d.chainT > 0 && d.chainBy !== a.id) { mult *= 1 + d.chainV; a._fc = true; if (CHN) CHN.push(d); else d.chainT = 0; } }   // 엘리스의 사슬: 다른 아군의 다음 스킬 1회가 치명타 + 피해 증가
@@ -247,7 +249,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     else if (k === 'blind') { d.b.blindT = Math.max(d.b.blindT || 0, 3); tag(d, 'blindT'); if (d.boss) interrupt(st, d); }
     else if (k === 'bleed') bleedOn(st, u, d, 3, 1);
   }
-  function bleedOn(st, u, d, t, mul) { const DB = C.ELEM_DEB; d.b.bleed = Math.max(d.b.bleedT > 0 ? d.b.bleed : 0, dotV(u, d, DB.bleed * (mul || 1), 'bleed')); d.b.bleedT = Math.max(d.b.bleedT || 0, t || 3); tag(d, 'bleedT', t); d.b.bleedTick = d.b.bleedTick || 0; d.b.vuln = Math.max(d.b.vulnT > 0 ? d.b.vuln : 0, DB.bleedVuln); d.b.vulnT = Math.max(d.b.vulnT || 0, t || 3); armorBreak(st, d); }
+  function bleedOn(st, u, d, t, mul) { const DB = C.ELEM_DEB; d.b.bleed = Math.max(d.b.bleedT > 0 ? d.b.bleed : 0, dotV(u, d, DB.bleed * (mul || 1), 'bleed')); d.b.bleedT = Math.max(d.b.bleedT || 0, t || 3); tag(d, 'bleedT', t); d.b.bleedTick = d.b.bleedTick || 0; if (DB.bleedVuln) { d.b.vuln = Math.max(d.b.vulnT > 0 ? d.b.vuln : 0, DB.bleedVuln); d.b.vulnT = Math.max(d.b.vulnT || 0, t || 3); } armorBreak(st, d); }
   function castOnce(st, u, sk, tgt) {
     const isHero = u.kind === 'hero';
     const mates = alive(isHero ? st.heroes : st.mobs);
@@ -260,7 +262,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
       if (sk.fx === 'freeze' || sk.fx === 'slow') slowOn(st, u, d, 3);
       if (sk.fx === 'combo') { d.b.comboT = Math.max(d.b.comboT || 0, 3); tag(d, 'comboT'); }
       if (sk.fx === 'blind') { d.b.blindT = Math.max(d.b.blindT || 0, 3); tag(d, 'blindT'); if (d.boss) interrupt(st, d); }
-      if (sk.fx === 'bleed') { d.b.bleed = Math.max(d.b.bleedT > 0 ? d.b.bleed : 0, dotV(u, d, DB.bleed, 'bleed')); d.b.bleedT = 3; tag(d, 'bleedT'); d.b.bleedTick = d.b.bleedTick || 0; d.b.vuln = Math.max(d.b.vulnT > 0 ? d.b.vuln : 0, DB.bleedVuln); d.b.vulnT = Math.max(d.b.vulnT || 0, 3); armorBreak(st, d); }
+      if (sk.fx === 'bleed') { d.b.bleed = Math.max(d.b.bleedT > 0 ? d.b.bleed : 0, dotV(u, d, DB.bleed, 'bleed')); d.b.bleedT = 3; tag(d, 'bleedT'); d.b.bleedTick = d.b.bleedTick || 0; if (DB.bleedVuln) { d.b.vuln = Math.max(d.b.vulnT > 0 ? d.b.vuln : 0, DB.bleedVuln); d.b.vulnT = Math.max(d.b.vulnT || 0, 3); } armorBreak(st, d); }
       if (sk.fx === 'vuln' && d) { d.b.vuln = Math.max(d.b.vulnT > 0 ? d.b.vuln : 0, 0.2); d.b.vulnT = Math.max(d.b.vulnT || 0, 3); }   // 어둠 표식(2026-11-16, 흡혈 대체 — 흡혈은 측정 효과 0): 받는 피해 20%↑ 3초(세기·지속 배율 적용 → 6.7% 9초)
     };
     let ok = true;
@@ -327,7 +329,8 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
   }
 
   // 스킬 시전 래퍼: 전용장비 특수 옵션(반복 시전·적중 효과·시전 후 효과)을 처리한다
-  function castSkill(st, u, sk, tgt) {
+  let CAST = 0;
+  function castSkill(st, u, sk, tgt) { CAST++;
     const isHero = u.kind === 'hero'; u._ult = !!sk.ult; u._sk = sk; if (isHero) { SRC = u.id; SKCD = sk.cd || 0; CHN = []; } EAT = sk.eat ? [] : null;
     let ok = castOnce(st, u, sk, tgt);
     if (ok && sk.team && isHero) { const [k, v, dur] = sk.team; for (const m of alive(st.heroes)) { m.b[k] = Math.max(m.b[k + 'T'] > 0 ? m.b[k] || 0 : 0, v); m.b[k + 'T'] = Math.max(m.b[k + 'T'] || 0, dur); } }   // 지원 1번의 아군 공격 효과(2026-11-16): [능력치 칸, 세기, 지속] — skl 스킬 피해 · cdm 치명타 피해 · atk 공격력

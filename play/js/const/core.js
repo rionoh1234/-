@@ -143,11 +143,13 @@
       return seg.replace(re, (m, a, ar, b, c) => c != null ? dn(c) + '%' : dn(a) + ar + dn(b) + '%');
     }).join('');
   };
-  C.ELEM_FX = { haste: +(T0.efh) || 0.3, radiance: +(T0.efr) || 1.3, might: +(T0.efm) || 0.45, slow: +(T0.efs) || 2.6, focus: +(T0.efc) || 0.2 };   // 1번 스킬 속성 부가 효과(아군 버프) 세기, 4초(화면은 ÷3·×3). 측정(scratchpad bal/fxE.js, 섞은 편성에서 한 명만 켬/끔, 보스 90초 준 피해) 질풍 0.3 +7.0% 기준 — 화염 0.3 +3.7 / 0.6 +9.8 · 서리 1 +2.7 / 2 +5.3(둔화는 받는 피해 -3.3%) · 빛 1.5 +8.2 · 어둠 0.3 +10.8 / 0.6 +22.9 → 각 +7% 안팎
+  C.ELEM_FX = { haste: +(T0.efh) || 0.3, radiance: +(T0.efr) || 0.05, might: +(T0.efm) || 0.45, slow: +(T0.efs) || 2.6, focus: +(T0.efc) || 0.2 };   // 1번 스킬 속성 부가 효과(아군 버프) 세기, 4초(화면은 ÷3·×3). 측정(scratchpad bal/fxE.js, 섞은 편성에서 한 명만 켬/끔, 보스 90초 준 피해) 질풍 0.3 +7.0% 기준 — 화염 0.3 +3.7 / 0.6 +9.8 · 서리 1 +2.7 / 2 +5.3(둔화는 받는 피해 -3.3%) · 빛 1.5 +8.2 · 어둠 0.3 +10.8 / 0.6 +22.9 → 각 +7% 안팎
   C.ELEM_FX.frost = C.ELEM_FX.slow; delete C.ELEM_FX.slow;   // 서리 버프형 = 아군 스킬 피해(디버프형 둔화와 분리)
-  C.ELEM_TEAM = { might: 'atk', frost: 'skl', haste: 'aspd', radiance: 'cdm', focus: 'crt' };   // 버프형 부가 효과 → 버프 칸(field.js u.b)
+  C.ELEM_TEAM = { might: 'atk', frost: 'skl', haste: 'aspd', radiance: 'cdm', focus: 'cdm' };   // 2026-11-29 어둠 정리: 치명타 피해 버프(cdm)는 **비율**(치명타 피해 × (1 + 값÷3)). 어둠 버프형(focus)은 치명타 확률(상한 95%라 무효) → 치명타 피해. 광휘 1.3(고정 %p) → 0.05(같은 크기의 비율)
+  C.DARKV = Object.assign({ v: 0.03, max: 10, dur: 3 }, T0.dkv || {});   // 어둠 받피증 중첩: 어둠 영웅이 스킬을 쓸 때마다 맞은 적에게 +1(최대 max, dur×3초 유지), 중첩당 받는 피해 +v. 출혈의 고정 받피증(bleedVuln 0.32)은 없앰
+  //   // 버프형 부가 효과 → 버프 칸(field.js u.b)
   C.ELEM_DEB = {   // 2026-11-25 사용자 '세 도트 모두 동일해야지': 화상·출혈·중독 1틱 = 공격력 × 3.5 × BUFF_STR × (스킬 피해·치명 기대값·상성·보스 피해, field.js dotV). 출혈 예전 0.3
-    burn: +(T0.edb) || 3.5, combo: +(T0.edc) || 0.5, blind: +(T0.edl) || 0.5, bleed: +(T0.edd) || 3.5, bleedVuln: +(T0.edv) || 0.32 };   // 디버프형 세기(세기 ÷3·지속 ×3 규칙 적용 — 화상·출혈의 매초 피해, 연타 = 평타 추가타 크기(평타의 몇 배, ÷3 규칙 없음 — 2026-11-28 0.23(모든 타격 ×1/3) → 0.5(평타만)), 실명 빗나감 확률, 출혈 받는 피해)
+    burn: +(T0.edb) || 3.5, combo: +(T0.edc) || 0.5, blind: +(T0.edl) || 0.5, bleed: +(T0.edd) || 3.5, bleedVuln: +(T0.edv) || 0 };   // 디버프형 세기(세기 ÷3·지속 ×3 규칙 적용 — 화상·출혈의 매초 피해, 연타 = 평타 추가타 크기(평타의 몇 배, ÷3 규칙 없음 — 2026-11-28 0.23(모든 타격 ×1/3) → 0.5(평타만)), 실명 빗나감 확률, 출혈 받는 피해)
   C.ELEM_DEBUFFS = ['burn', 'freeze', 'combo', 'blind', 'bleed'];   // 2026-11-20 서리 디버프 둔화 → 빙결(둔화 + 폭주 기믹의 답)
   C.GRANT = { p: +(T0.grp) || 0.5, dur: 7 };   // 2026-11-20 파훼 지원 버프: 아군 공격 1회당 p 확률로 지원의 속성 디버프(일반 스킬 = 시전 시 100% — 사용자 '그 반의 비율'), 7초(다른 궁극기 버프와 같음)
   C.CNT_CD = T0.cnc != null ? +T0.cnc : 8;     // 파훼 1번 스킬 기본 쿨(★3 실제 약 20초 = 8 × 0.85 × 3)
@@ -178,7 +180,7 @@ C.skillsOf = function (ch) {
     const fx = debuffer ? { fire: 'burn', water: 'freeze', wind: 'combo', light: 'blind', dark: 'bleed' }[el] : { fire: 'might', water: 'frost', wind: 'haste', light: 'radiance', dark: 'focus' }[el];   // 어둠: 흡혈 → 표식(2026-11-16 사용자 '흡혈은 의미 없다' — 측정 효과 0, 표식 +1.3스테이지분·철갑 답)
     const pc = (k) => Math.round(C.ELEM_FX[k] * 100);
     const D = C.ELEM_DEB;
-    const FXD = { might: `아군 전체 공격력 ${pc('might')}%↑(4초)`, frost: `아군 전체 스킬 피해 ${pc('frost')}%↑(4초)`, haste: `아군 전체 공격속도 ${pc('haste')}%↑(4초)`, radiance: `광휘: 아군 전체 치명타 피해 ${pc('radiance')}%p↑(4초)`, focus: `아군 전체 치명타 확률 ${pc('focus')}%p↑(4초)`,
+    const FXD = { might: `아군 전체 공격력 ${pc('might')}%↑(4초)`, frost: `아군 전체 스킬 피해 ${pc('frost')}%↑(4초)`, haste: `아군 전체 공격속도 ${pc('haste')}%↑(4초)`, radiance: `광휘: 아군 전체 치명타 피해 ${pc('radiance')}%↑(4초)`, focus: `아군 전체 치명타 피해 ${pc('focus')}%↑(4초)`,
       burn: '화상(3초)', freeze: '빙결(3초)', combo: '연타(3초)', blind: '실명(3초)', bleed: '출혈(3초)' };   // 2026-11-28 사용자 '그냥 연타라고만 써 놓으면 되는 걸 뭘 줄줄 설명문' → 속성 디버프는 이름과 지속만(효과 풀이 금지)
     let a, b;
     // 같은 역할·속성 그룹 안에서 순번을 매겨 A/B 조합이 겹치지 않게 배정 (A 풀 × B 풀 = 최대 12가지)
@@ -227,7 +229,7 @@ C.skillsOf = function (ch) {
         water: { name: '서리의 속박', type: 'slowall', mult: 0, cd: 14, team: ['skl', +(T0.tvw) || 2.2, 5], desc: '사거리 안 적 둔화 4초 · 아군 전체 스킬 피해 100%↑ 5초' },   // 2026-11-16: 둔화·공격력↓·회복은 수치를 올려도 보스 한계가 거의 안 올라(딜 경쟁) 아군 공격 효과를 붙임 — 세기는 공격형 1번과 같은 값이 되게 측정
         wind: { name: '질풍의 노래', type: 'buffaspd', mult: 1.2, cd: 15, desc: '아군 전체 공격속도 120%↑ 5초' },   // 2026-11-17 0.8 → 1.2(속성 부가 효과가 없는 대신 — 1번만으로 준 피해 +18.5%, 다른 지원의 1번 +14% + 부가 효과 +7%와 비슷)   // 2026-11-16: 20 → 80%(공격형 1번 스킬과 같은 값 — 보스 90초 준 피해 +14.7% vs 공격형 +13.9~15.5%)
         light: { name: '빛의 가호', type: 'healall', mult: 0.5, cd: 13, team: ['atk', +(T0.tvl) || 0.6, 5], desc: '아군 전체 회복(공격력 50%) · 아군 전체 공격력 100%↑ 5초' },
-        dark: { name: '어둠의 저주', type: 'debuffatk', mult: 0.2, cd: 12, team: ['cdm', +(T0.tvd) || 4, 5], desc: '사거리 안 적 공격력 20%↓ 5초 · 아군 전체 치명타 피해 100%p↑ 5초' },
+        dark: { name: '어둠의 저주', type: 'debuffatk', mult: 0.2, cd: 12, team: ['cdm', +(T0.tvd) || 0.4, 5], desc: '사거리 안 적 공격력 20%↓ 5초 · 아군 전체 치명타 피해 40%↑ 5초' },
       }[el];
       { const k = C.SUP_A[el] || 1; a = Object.assign({}, a); if (a.type === 'slowall') a.slow = 0.3 * k; else a.mult = Math.round(a.mult * k * 1000) / 1000; }   // 지원 1번 세기 배율(C.SUP_A) — 측정으로 공격형 1번 스킬 값에 맞춤
       const cls = s3 && C.SUP_CLASS[ch.id];   // 2026-11-21 사용자 '속성별로 아군 버프 지원 1명 · 상대 디버프 지원 1명': ★3 지원 1번을 역할 분류로 정함
@@ -236,7 +238,7 @@ C.skillsOf = function (ch) {
         water: { name: '서리의 가호', type: 'buffatk', mult: 0, cd: 14, team: ['skl', +(T0.sbw) || 2.2, 5], desc: '아군 전체 스킬 피해↑ 5초' },
         wind: {},
         light: { name: '빛의 가호', type: 'buffatk', mult: +(T0.sbl) || 0.6, dur: 5, cd: 13, team: null, desc: '아군 전체 공격력 60%↑ 5초' },
-        dark: { name: '어둠의 가호', type: 'buffatk', mult: 0, cd: 12, team: ['cdm', +(T0.sbd) || 4, 5], desc: '아군 전체 치명타 피해↑ 5초' },
+        dark: { name: '어둠의 가호', type: 'buffatk', mult: 0, cd: 12, team: ['cdm', +(T0.sbd) || 0.4, 5], desc: '아군 전체 치명타 피해↑ 5초' },
       }[el]);
       else if (cls === 'debuff') a = Object.assign({}, a, {
         fire: {}, water: {}, dark: {},
