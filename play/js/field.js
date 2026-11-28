@@ -39,19 +39,21 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
       case 'ramp': { if (a._rampU !== d.uid) { a._rampU = d.uid; a._rampN = 0; } const m = 1 + t.v * a._rampN; a._rampN = Math.min(t.max, a._rampN + 1); return m; }   // 나디아: 같은 적을 계속 때릴수록
       case 'wave': return SIGC(a, skill) ? 1 + t.v * Math.min(t.max, a._wave || 0) : 1;   // 세이렌: 지난 고유기에 맞은 적 수만큼
       case 'elems': { if (a._elN == null) a._elN = new Set(st.heroes.map(h => h.elem)).size; return 1 + t.v * Math.max(0, a._elN - 1); }   // 라이나: 편성 속성 종류
+      case 'atkscale': { if (!SIGC(a, skill)) return 1; const ab = a.b; return 1 + t.v * ((ab.atkT > 0 && ab.atk > 0 ? ab.atk : 0) + (ab.anT > 0 ? ab.anA || 0 : 0)) * BW(); }   // 이프리아(2026-11-29 화염 = 깡공): 받고 있는 공격력 버프의 v배만큼 고유기 피해
       case 'cdmscale': { if (!SIGC(a, skill)) return 1; const ab = a.b; return 1 + t.v * ((ab.cdmT > 0 ? ab.cdm : 0) + (ab.anT > 0 ? ab.anC || 0 : 0)) * BW(); }   // 닉스: 받고 있는 치명타 피해 버프의 v배만큼 고유기 피해
       case 'aspdscale': { if (!SIGC(a, skill)) return 1; const ab = a.b; return 1 + t.v * ((ab.aspdT > 0 ? ab.aspd : 0) + (ab.anT > 0 ? ab.anS || 0 : 0)) * BW(); }   // 브륀힐드(2026-11-27, 그로기 조건 대신): 받고 있는 공격속도 버프(화면 표시값)의 v배만큼 고유기 피해
       case 'groggy': return SIGC(a, skill) && d.grgT > 0 ? 1 + t.v : 1;   // 브륀힐드: 그로기 중인 적
-      case 'buffs': { const ab = a.b; let n = 0; const an = ab.anT > 0; if (ab.atkT > 0 && ab.atk > 0 || an && ab.anA > 0) n++; if (ab.aspdT > 0 && ab.aspd > 0 || an && ab.anS > 0) n++; if (ab.sklT > 0 || an && ab.anK > 0) n++; if (ab.cdmT > 0 || an && ab.anC > 0) n++; if (ab.crtT > 0) n++; if (ab.defT > 0 && ab.def > 0) n++; if (ab.gdrT > 0) n++; if (a.shield > 0) n++; if (ab.gfxT > 0) n++; return 1 + t.v * Math.min(n, t.max); }   // 루시엘: 자기에게 걸린 버프 수
+      case 'buffs': { const ab = a.b; let n = 0; const an = ab.anT > 0; if (ab.atkT > 0 && ab.atk > 0 || an && ab.anA > 0) n++; if (ab.aspdT > 0 && ab.aspd > 0 || an && ab.anS > 0) n++; if (ab.sklT > 0 && ab.skl > 0 || an && ab.anK > 0) n++; if (ab.cdmT > 0 && ab.cdm > 0 || an && ab.anC > 0) n++; return 1 + t.v * Math.max(0, Math.min(n, t.max) - (t.base || 0)); }   // 루시엘(혼합 폭발, 2026-11-29): 받고 있는 공격 버프 종류(공격력·공격속도·스킬 피해·치명타 피해)가 base종을 넘을 때마다 — 속성마다 버프 종류가 달라 여러 속성의 버프 지원을 섞을수록 오름. 예전엔 보호막·방어 버프도 세어 빛 안에서도 5종이 찼음
       case 'fullhp': return SIGC(a, skill) && d.hp / d.maxHp >= t.th ? 1 + t.v : 1;   // 갈레안: 체력이 가득한 적(개막)
       case 'shield': return a.shield > 0 ? 1 + t.v : 1;   // 아폴라: 보호막이 있는 동안
       case 'bleedshield': return t.dmg && b.bleedT > 0 ? 1 + t.dmg : 1;   // 모르가나: 출혈 걸린 적에게 피해(보호막은 타격 뒤 훅) — 2026-11-27 추가(개성이 보호막뿐이라 어둠 편성에서 피해 0이었음)
       case 'solo': { if (a._solo == null) a._solo = st.heroes.filter(h => h !== a && h.role === 'dps' && h.range <= 60).length <= (t.max || 0); return a._solo ? 1 + t.v : 1; }   // 닉스: 다른 근접 딜러가 max명 이하일 때(2026-11-27 0 → 1: 모르가나와 같이 서면 꺼져서)
-      case 'immobile': return SIGC(a, skill) && (bound(d) || d.iceT > 0 || (t.bleed && b.bleedT > 0)) ? 1 + t.v : 1;   // 레이븐: 기절·그로기·빙결로 못 움직이는 적
+      case 'immobile': return SIGC(a, skill) && t.bleed && b.bleedT > 0 ? 1 + t.v : 1;   /* 레이븐(혼합 폭발, 2026-11-29): 출혈 걸린 적에게 저격 +v. 적이 그로기에 빠지면 저격 쿨 초기화(reset — grog()) → 그로기(받는 피해 ×3) 안에 한 발이 꼭 들어감. 행동 불가 자체의 추가 배율은 없앰(프로스티아와 겹치면 285%까지 튐) */   // 레이븐: 기절·그로기·빙결로 못 움직이는 적
     } return 1; }
   const frostAura = (st) => st._fa != null ? st._fa : (st._fa = Math.max(0, ...st.heroes.map(h => (TR(h) && TR(h).k === 'critslow') ? TR(h).v : 0)));
   const bound = (d) => d.boss ? d.grgT > 0 : (d.b.stunT > 0 || d.b.frzT > 0);   // 행동 불가에 걸린 적(2026-11-28 서리 정리, 사용자 용어): 보스는 그로기 중, 잡몹은 기절·빙결 — 서리 딜러는 기본기가 낮고 묶인 적에게 제값(docs/대전략.md)
-  const frostGrg = (st) => st._fg != null ? st._fg : (st._fg = st.heroes.some(h => TR(h) && TR(h).k === 'critslow' && TR(h).grg));   // 프로스티아: 둔화·빙결된 적은 아군 전원에게 치명타 피해를 더 받음
+  const frostGrg = (st) => st._fg != null ? st._fg : (st._fg = st.heroes.some(h => TR(h) && TR(h).k === 'critslow' && TR(h).grg));
+  const frostOther = (st) => st._fo != null ? st._fo : (st._fo = st.heroes.some(h => TR(h) && TR(h).k === 'critslow' && TR(h).other));   // 프로스티아(혼합 폭발): 다른 속성 아군에게만   // 프로스티아: 둔화·빙결된 적은 아군 전원에게 치명타 피해를 더 받음
   function tag(d, k, t) { stackAdd(d, k); if (k === 'blindT' && SRC) d.blindBy = SRC; if (!d.boss || !SRC) return; const S = d.src || (d.src = {}), m = S[k] || (S[k] = {}); m[SRC] = Math.max(m[SRC] || 0, NOW + (t || 3) * (C.BUFF_DUR || 1)); }   // 이 영웅이 건 몫의 만료(공용 타이머는 다른 영웅 것이 더 길 수 있어서 따로)   // 보스에게 건 디버프를 건 영웅별로 기록(만료 시각)
   function unl(st, d, k) { const m = d.src && d.src[k]; if (!m) return 0; let best = 0; for (const id in m) if (m[id] > st.t && !(d.lk && d.lk[id] > st.t) && (!best || m[id] < m[best])) best = id; return best; }   // 여럿이면 가장 먼저 끝나는 쪽을 씀(오래 남는 디버프는 다음 파훼로)   // 잠기지 않은 영웅의 디버프가 걸려 있으면 그 영웅 id
   function lock(st, d, k) { const id = unl(st, d, k); if (id) (d.lk || (d.lk = {}))[id] = st.t + C.GIM_LOCK; }
@@ -112,7 +114,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     const atk = effAtk(a), def = effDef(d);
     const el = C.elemMult(a.elem, d.elem);
     const ice = d.iceT > 0 && a.kind === 'hero' && C.STACK; const crit = st.rng() < Math.min(0.95, (a.crit || 0.05) + (a.b && a.b.crtT > 0 ? a.b.crt * BW() : 0)) || !!ice || !!a._fc;   // 동결된 적·사슬에 묶인 적(엘리스)은 무조건 치명타   // b.crt: 아군 치명타 확률 버프(어둠 1번 부가 효과)
-    let v = mult * atk * atk / (atk + def) * el * (crit ? (a.cdmg || 1.5) * (1 + (a.b ? ((a.b.cdmT > 0 ? a.b.cdm : 0) + (a.b.anT > 0 ? a.b.anC || 0 : 0)) * BW() : 0)) : 1)   /* 치명타 피해 버프는 비율(2026-11-29 어둠 정리 — 예전 고정 %p는 치명타 피해가 2800%대로 커지며 3~9%뿐이었음) */ * (0.92 + st.rng() * 0.16) * (d.b.vulnT > 0 ? 1 + d.b.vuln * BW() : 1) * (d.boss && a.bossDmg ? 1 + a.bossDmg : 1) * (a.kind === 'hero' ? takeAmp(d) : 1) * (ice ? 1 + C.STACK.iceAmp : 1) * (crit && a.kind === 'hero' && (frostGrg(st) ? bound(d) : d.b.slowT > 0) && frostAura(st) ? 1 + frostAura(st) : 1) * (1 - (d.dr || 0)) * (d.b && d.b.gdrT > 0 ? 1 - d.b.gdr * BW() : 1);
+    let v = mult * atk * atk / (atk + def) * el * (crit ? (a.cdmg || 1.5) * (1 + (a.b ? ((a.b.cdmT > 0 ? a.b.cdm : 0) + (a.b.anT > 0 ? a.b.anC || 0 : 0)) * BW() : 0)) : 1)   /* 치명타 피해 버프는 비율(2026-11-29 어둠 정리 — 예전 고정 %p는 치명타 피해가 2800%대로 커지며 3~9%뿐이었음) */ * (0.92 + st.rng() * 0.16) * (d.b.vulnT > 0 ? 1 + d.b.vuln * BW() : 1) * (d.boss && a.bossDmg ? 1 + a.bossDmg : 1) * (a.kind === 'hero' ? takeAmp(d) : 1) * (ice ? 1 + C.STACK.iceAmp : 1) * (crit && a.kind === 'hero' && (frostGrg(st) ? bound(d) : d.b.slowT > 0) && frostAura(st) && (!frostOther(st) || a.elem !== 'water') ? 1 + frostAura(st) : 1) * (1 - (d.dr || 0)) * (d.b && d.b.gdrT > 0 ? 1 - d.b.gdr * BW() : 1);
     return { v: Math.max(1, Math.round(v)), crit, el: el > 1 ? 'adv' : (el < 1 ? 'dis' : null) };
   }
   function hit(st, a, d, mult, skill) {
@@ -180,7 +182,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     else { const m = f.grgW || (f.grgW = {}); if (m[kind] != null && st.t - m[kind] < Gg.wIcd) return; m[kind] = st.t; }   // 약한 CC는 종류별 wIcd초에 한 번
     let add = Gg[kind]; if (kind === 'strong') { const cd = SKCD; if (cd) add *= Math.max(0.4, Math.min(1.4, cd / Gg.cdRef)); }   // 강한 CC는 그 스킬 쿨에 비례(쿨 cdRef초 = 100%) — 쿨 짧은 CC 영웅 혼자 채우지 못하게
     f.grg = (f.grg || 0) + add;
-    if (f.grg >= Gg.max) { f.grg = 0; f.grgT = Gg.dur; f.grgLk = st.t + Gg.dur + (Gg.rest || 0); f.grgN = (f.grgN || 0) + 1; f.b.stunT = Math.max(f.b.stunT || 0, Gg.dur); text(st, f.x, f.y - 62, '그로기!', 'crit'); fx(st, { type: 'stun', x: f.x, y: f.y - 44, ttl: Gg.dur }); st.events.push({ t: 'groggy' }); } }
+    if (f.grg >= Gg.max) { f.grg = 0; f.grgT = Gg.dur; f.grgLk = st.t + Gg.dur + (Gg.rest || 0); for (const h of st.heroes) { const t = TR(h); if (t && t.reset && !h.dead) { const k = h.skills.find(q => q.tr); if (k) k.ready = Math.min(k.ready, 0.3); } }   /* 레이븐: 적이 그로기에 빠지면 저격 쿨 초기화(그로기 안에 한 발이 들어가게) */ f.grgN = (f.grgN || 0) + 1; f.b.stunT = Math.max(f.b.stunT || 0, Gg.dur); text(st, f.x, f.y - 62, '그로기!', 'crit'); fx(st, { type: 'stun', x: f.x, y: f.y - 44, ttl: Gg.dur }); st.events.push({ t: 'groggy' }); } }
   function stun(st, f, dur) {   // 기절: 일반 적은 기절, 보스는 기절 면역이지만 격분을 모으는 중이면 끊는다. 돌려주는 값 = 실제로 기절했는지
     if (!f.boss) { f.b.stunT = Math.max(f.b.stunT, dur); return true; }
     grog(st, f, 'strong');
