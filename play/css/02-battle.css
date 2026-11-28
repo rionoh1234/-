@@ -175,3 +175,14 @@
 #bchips .lbtag, #bchips .elchip { height: 21px; box-sizing: border-box; margin: 0; font-size: 11px; }
 #bchips button.lbtag.gim { height: 21px; }
 .elchip { margin-left: 0; }
+
+/* 넓은 화면 좌우 2단(2026-11-29, 사용자 '폴드8 — 좌우 2단'): 왼쪽 제목 + 전장, 오른쪽 프리셋·영웅 카드·강화·유물(오른쪽만 스크롤). 전장 세로는 ui/battle.js fitField가 왼쪽 단 높이에 맞춤 */
+#bcolL, #bcolR { display: contents; }
+@media (min-width: 640px) {
+  #main:has(> #bcolL) { display: flex; justify-content: center; gap: 12px; overflow: hidden; }
+  #bcolL { display: block; flex: 1.25 1 0; min-width: 0; }
+  #bcolR { display: block; flex: 1 1 0; min-width: 0; max-width: 520px; overflow: hidden auto; scrollbar-width: none; }
+  #bcolR::-webkit-scrollbar { display: none; }
+  #bcolR #killov { margin: 0 2px 5px; min-height: 32px; }
+  #bcolR #pstrip { margin-top: 0; }
+}

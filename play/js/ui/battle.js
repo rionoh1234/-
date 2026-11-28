@@ -489,12 +489,12 @@ function feed(html) { // 전장 좌측 상단 획득 알림: 최대 4줄, 3초 �
 }
 
 function renderBattle(m) {
-  m.innerHTML = `<div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-auto" aria-label="보스 도전"><span><svg width="20" height="20"><use href="#i-skull"/></svg></span></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
-    <div id="fieldwrap"><canvas id="field" width="360" height="325"></canvas><div id="bstat" aria-hidden="true"></div><div id="feed"></div><div id="ultban" aria-hidden="true"><div class="ui"></div><div class="ut"><small></small><b></b><span class="ud"></span></div></div></div>
-    <div id="killov"><div id="presets"></div></div>
+  m.innerHTML = `<div id="bcolL"><div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-auto" aria-label="보스 도전"><span><svg width="20" height="20"><use href="#i-skull"/></svg></span></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
+    <div id="fieldwrap"><canvas id="field" width="360" height="325"></canvas><div id="bstat" aria-hidden="true"></div><div id="feed"></div><div id="ultban" aria-hidden="true"><div class="ui"></div><div class="ut"><small></small><b></b><span class="ud"></span></div></div></div></div>
+    <div id="bcolR"><div id="killov"><div id="presets"></div></div>
     <div id="pstrip"></div>
     <div class="card" id="uppanel"></div>
-    <div class="card" id="relicpanel"></div>`;
+    <div class="card" id="relicpanel"></div></div>`;
   $('#b-exit').onclick = () => { if (BC.ctx.kind !== 'dungeon' && BC.ctx.kind !== 'tower' && BC.ctx.kind !== 'dummy') return; BC.ctx = { kind: 'stage' }; BC.st = null; BC.rebuild(false); renderBattleHead(); save(); };   // 던전·탑 도중 나가기(예전에는 '이전 스테이지' 버튼이 겸했음)
   $('#b-speed').onclick = () => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; save(); renderBattleHead(); };
   $('#b-auto').onclick = () => { S.autoBoss = S.autoBoss === false; if (BC.st) BC.st.params.autoBoss = S.autoBoss !== false; save(); renderBattleHead(); };
@@ -526,11 +526,21 @@ function renderPresets() {
   $('#pset-save').onclick = () => { presetSave = !presetSave; renderPresets(); };
 }
 // 전장 세로를 화면에 맞춤(2026-11-19, 사용자 '남는 공간을 전투 화면으로 꽉 채워' + '유물 줄까지 다 나와야 함'): 스탯 강화·유물이 접힌 상태에서 유물 줄 아래가 탭 바 위에 딱 닿게. 최소 280, 최대 560(처음 크기 325)
+// 넓은 화면(폴드 펼침 등, css 02-battle.css 640px 이상)은 좌우 2단(2026-11-29 사용자 '폴드8로 바뀌면서 화면 비율을 다시' → '좌우 2단'): 왼쪽 단 = 제목 + 전장, 전장 세로를 왼쪽 단 높이에 맞춤. 좁은 화면에서는 #bcolL·#bcolR이 display: contents라 예전 한 줄 배치 그대로
+const FIT = { min: 200, max: 560 };
 function fitField() {
-  const m = $('#main'), cv = $('#field'), last = $('#relicpanel'); if (!m || !cv || !last || !cv.clientWidth) return;
-  let open = 0; for (const p of [$('#uppanel'), $('#relicpanel')]) if (p && p.classList.contains('open')) { const h = p.querySelector('.phead'); open += p.offsetHeight - (h ? h.offsetHeight : 0); }
-  const pb = parseFloat(getComputedStyle(m).paddingBottom) || 0; const free = m.getBoundingClientRect().bottom - pb - (last.getBoundingClientRect().bottom + m.scrollTop - open);
-  const nh = Math.max(280, Math.min(560, Math.round((cv.clientHeight + free) * F.W / cv.clientWidth)));
+  const m = $('#main'), cv = $('#field'), last = $('#relicpanel'), L = $('#bcolL'); if (!m || !cv || !last || !L || !cv.clientWidth) return;
+  const pb = parseFloat(getComputedStyle(m).paddingBottom) || 0; let nh;
+  if (getComputedStyle(L).display !== 'contents') {
+    const avail = Math.max(120, m.getBoundingClientRect().bottom - pb - $('#fieldwrap').getBoundingClientRect().top - 2);
+    L.style.maxWidth = Math.floor(avail * F.W / FIT.min) + 'px';   // 전장이 최소 세로일 때도 한 화면에 들어오는 폭까지만
+    nh = Math.max(FIT.min, Math.min(FIT.max, Math.round(avail * F.W / cv.clientWidth)));
+  } else {
+    L.style.maxWidth = '';
+    let open = 0; for (const p of [$('#uppanel'), $('#relicpanel')]) if (p && p.classList.contains('open')) { const h = p.querySelector('.phead'); open += p.offsetHeight - (h ? h.offsetHeight : 0); }
+    const free = m.getBoundingClientRect().bottom - pb - (last.getBoundingClientRect().bottom + m.scrollTop - open);
+    nh = Math.max(FIT.min, Math.min(FIT.max, Math.round((cv.clientHeight + free) * F.W / cv.clientWidth)));
+  }
   if (Math.abs(nh - F.H) < 4) return;
   F.setH(nh); if (RPG.BG && RPG.BG.setH) RPG.BG.setH(nh); BC.resize(); if (BC.st) BC.rebuild(true);
 }
