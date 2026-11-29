@@ -5,13 +5,16 @@ let fuse = { elem: 'fire', star: 1, sel: [], view: 'hero', part: 'wpn', esel: []
 function renderFusion(m) {
   if (fuse.view === 'equip') { renderEqFusion(m); bindViewSeg(m, 'fv', v => fuse.view = v); return; }
   const E = fuse.elem, ST = fuse.star, N = C.fusionN(ST);
-  const matOf = (e, st) => Object.keys(S.heroes).map(Number).filter(id => { const c = byId(id); return c.elem === e && c.star === st && !S.party.includes(id); });
+  const matOf = (e, st) => Object.keys(S.heroes).map(Number).filter(id => { const c = byId(id); return c.elem === e && c.star === st && G.fuseAvail(S, id) > 0; });
+  const matN = (e, st) => matOf(e, st).reduce((a, id) => a + G.fuseAvail(S, id), 0);   // 여분 포함 재료 수
   const cands = matOf(E, ST).sort((a, b) => S.heroes[a].lb - S.heroes[b].lb || G.heroPower(S, a) - G.heroPower(S, b));
-  fuse.sel = fuse.sel.filter(id => cands.includes(id));
+  const selN = (id) => fuse.sel.filter(x => x === id).length;
+  { const seen = {}; fuse.sel = fuse.sel.filter(id => cands.includes(id) && (seen[id] = (seen[id] || 0) + 1) <= G.fuseAvail(S, id)); }
+  const pool = []; for (const id of cands) for (let k = 0; k < (S.heroes[id].n || 0); k++) pool.push(id); for (const id of cands) if (!S.party.includes(id)) pool.push(id);   // 자동 선택: 여분부터, 그다음 본체(약한 순)
   const err = G.canFuse(S, fuse.sel); const ready = fuse.sel.length === N && !err; const U = G.fuseCost(S, ST, E); const SL = (C.FUSION_SEAL || {})[ST] || 0, seal = S.seal || 0;
   const outs = CHARS.filter(c => c.star === ST + 1 && c.elem === E); const own2 = outs.filter(c => S.heroes[c.id]).length;
-  const slot = (i) => { const id = fuse.sel[i]; return id ? `<div class="fslot filled e-${E}" data-id="${id}"><img src="${imgOf(id)}" alt="${byId(id).name}"><span class="n">${i + 1}</span></div>` : `<div class="fslot"><span class="n">${i + 1}</span>★${ST}</div>`; };
-  const perElem = C.ELEMS.map(e => matOf(e, ST).length);
+  const slot = (i) => { const id = fuse.sel[i]; return id ? `<div class="fslot filled e-${E}" data-id="${id}" data-i="${i}"><img src="${imgOf(id)}" alt="${byId(id).name}"><span class="n">${i + 1}</span></div>` : `<div class="fslot"><span class="n">${i + 1}</span>★${ST}</div>`; };
+  const perElem = C.ELEMS.map(e => matN(e, ST));
   m.innerHTML = `${viewSeg('hero', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}<h2><button class="eyebrow srcb" data-src="seal">별의 인장 ${ico('seal')} ${S.seal || 0}<i></i></button>영웅 조합</h2>
     <div class="seg" style="margin-bottom:8px"><button class="${ST === 1 ? 'on' : ''}" data-fstar="1">★1 ${C.fusionN(1)}명 → ★2</button><button class="${ST === 2 ? 'on' : ''}" data-fstar="2">★2 ${C.fusionN(2)}명 → ★3</button></div>
     <div class="hfilt even5" style="margin-bottom:10px">${C.ELEMS.map((e, i) => `<button class="fchip ${E === e ? 'on' : ''}" data-elem="${e}">${elemDot(e)}${C.ELEM_NAME[e]} <span class="tiny num">${perElem[i]}</span></button>`).join('')}</div>
@@ -19,16 +22,16 @@ function renderFusion(m) {
       <div class="fslots ${N > 3 ? 'five' : ''}">${Array.from({ length: N }, (_, i) => slot(i)).join('')}<svg class="farrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         <div class="fout e-${E} ${ST === 2 ? 'gold' : ''}"><span class="q">?</span>${stars(ST + 1)}</div></div>
       <div class="fnote"><b>${C.ELEM_NAME[E]} ★${ST + 1}</b> <span class="num">${own2}/${outs.length}</span> · <b class="num">${Math.round((C.FUSION_RATE[ST] || 1) * 100)}%</b> · <button class="srcb" data-src="u_${E}"><b style="color:${G.ushOf(S, E) >= U ? `var(--e-${E})` : 'var(--bad)'}">${ico('ush', 'u-' + E)} ${U}</b> <span class="num">/ ${fmt(G.ushOf(S, E))}</span><i></i></button>${SL ? ` · <b style="color:${seal >= SL ? 'var(--gold3)' : 'var(--bad)'}">${ico('seal')} ${SL}</b> <span class="num">/ ${seal}</span>` : ''}</div>
-      <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="fuse-auto" ${cands.length < N ? 'disabled' : ''} style="flex:1">자동 선택</button><button class="btn p" id="fuse-go" ${ready ? '' : 'disabled'} style="flex:1.4">조합하기<span class="cost">${ready ? '승급석 ' + U + (SL ? ' · 인장 ' + SL : '') : '선택 ' + fuse.sel.length + '/' + N}</span></button></div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="fuse-auto" ${pool.length < N ? 'disabled' : ''} style="flex:1">자동 선택</button><button class="btn p" id="fuse-go" ${ready ? '' : 'disabled'} style="flex:1.4">조합하기<span class="cost">${ready ? '승급석 ' + U + (SL ? ' · 인장 ' + SL : '') : '선택 ' + fuse.sel.length + '/' + N}</span></button></div>
       ${err && fuse.sel.length === N ? `<div class="tiny" style="color:var(--bad);margin-top:6px">${err}</div>` : ''}</div>
-    <h3>재료 영웅 <span class="muted num">${cands.length}</span></h3>
-    <div class="hgrid">${cands.map(id => heroCard(id, { noParty: true, sel: fuse.sel.includes(id) })).join('')}</div>`;
+    <h3>재료 영웅 <span class="muted num">${pool.length}</span></h3>
+    <div class="hgrid">${cands.map(id => { const av = G.fuseAvail(S, id), k = selN(id); return heroCard(id, { noParty: true, sel: k > 0, cnt: av > 1 || k > 1 ? (k ? k + '/' + av : '×' + av) : '' }); }).join('')}</div>`;
   m.querySelectorAll('.seg button[data-fstar]').forEach(b => b.onclick = () => { fuse.star = +b.dataset.fstar; fuse.sel = []; render(); });
   m.querySelectorAll('.fchip[data-elem]').forEach(b => b.onclick = () => { fuse.elem = b.dataset.elem; fuse.sel = []; render(); });
-  m.querySelectorAll('.hgrid .hcard').forEach(c => c.onclick = () => { const id = +c.dataset.id; if (fuse.sel.includes(id)) fuse.sel = fuse.sel.filter(x => x !== id); else if (fuse.sel.length < N) fuse.sel.push(id); render(); });
-  m.querySelectorAll('.fslot.filled').forEach(c => c.onclick = () => { fuse.sel = fuse.sel.filter(x => x !== +c.dataset.id); render(); });
+  m.querySelectorAll('.hgrid .hcard').forEach(c => c.onclick = () => { const id = +c.dataset.id; if (selN(id) < G.fuseAvail(S, id) && fuse.sel.length < N) fuse.sel.push(id); else fuse.sel = fuse.sel.filter(x => x !== id); render(); });   // 누를 때마다 한 장씩 더, 다 넣었으면 뺌
+  m.querySelectorAll('.fslot.filled').forEach(c => c.onclick = () => { fuse.sel.splice(+c.dataset.i, 1); render(); });
   bindSrc(m);
-  $('#fuse-auto').onclick = () => { fuse.sel = cands.slice(0, N); render(); };
+  $('#fuse-auto').onclick = () => { fuse.sel = pool.slice(0, N); render(); };
   $('#fuse-go').onclick = () => { const r = G.fuse(S, fuse.sel); if (r.err) { toast(r.err); return; } fuse.sel = []; save(true); afterFuse(r); };
   bindViewSeg(m, 'fv', v => fuse.view = v);
 }
@@ -91,7 +94,7 @@ function afterFuse(r) {
   if (r.fail) { modal(`<h2>조합 실패</h2><div style="display:flex;justify-content:center">${heroCard(r.id, { noParty: true })}</div>`); render(); return; }
   if (ch.star === 3) { render(); renderTop(); summonFx([{ id: r.id, star: 3, isNew: r.isNew }]); return; }   // ★3 조합은 소환과 같은 연출(시즌 3: 인장을 쓰는 드문 사건)
   if (r.isNew && illOf(r.id)) { render(); reveal(r.id); return; }
-  modal(`<h2>조합 결과</h2><div style="display:flex;justify-content:center">${heroCard(r.id, { isNew: r.isNew, noParty: true })}</div><div style="text-align:center;margin-top:8px" class="muted">${ch.name} ${r.isNew ? '새 영웅 획득!' : (ch.star >= C.LB_STAR_MIN ? '중복 → 조각 +' + C.DUPE_SHARDS[ch.star] : '중복 → 승급석 +' + C.DUPE_USHARD[ch.star])}</div>`);
+  modal(`<h2>조합 결과</h2><div style="display:flex;justify-content:center">${heroCard(r.id, { isNew: r.isNew, noParty: true })}</div><div style="text-align:center;margin-top:8px" class="muted">${ch.name} ${r.isNew ? '새 영웅 획득!' : (ch.star >= C.LB_STAR_MIN ? '중복 → 조각 +' + C.DUPE_SHARDS[ch.star] : '×' + ((S.heroes[r.id].n || 0) + 1))}</div>`);
   render();
 }
 function renderMythLb(m) {

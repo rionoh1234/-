@@ -29,9 +29,10 @@
   G.ushOf = function (s, e) { return G.ensureUsh(s)[e] || 0; };
   G.ushTotal = function (s) { const u = G.ensureUsh(s); return C.ELEMS.reduce((a, e) => a + (u[e] || 0), 0); };
   G.giveUsh = function (s, r) { const u = G.ensureUsh(s); for (const e of C.ELEMS) if (r['u_' + e]) u[e] += r['u_' + e]; };
+  // ★1·★2 중복은 여분(heroes[id].n)으로 쌓여 조합 재료가 됨(2026-11-29 사용자 '로나를 또 뽑았는데 … 무의미하게 사라져 버리네, 불합리' — 예전엔 지정 소환 게이지만 올리고 사라짐). 게이지 가산(C.DUPE_PITY)은 그대로 둠. ★3 중복은 전과 같이 조각
   G.addHero = function (s, id) {
     s.seen[id] = 1;
-    if (s.heroes[id]) { const st = byId(id).star; if (st >= C.LB_STAR_MIN) s.heroes[id].shards += C.DUPE_SHARDS[st]; else { G.ensureUsh(s)[byId(id).elem] += (C.DUPE_USHARD[st] || 0); s.pity = (s.pity || 0) + ((C.DUPE_PITY && C.DUPE_PITY[st]) || 0); } return false; }
+    if (s.heroes[id]) { const st = byId(id).star; if (st >= C.LB_STAR_MIN) s.heroes[id].shards += C.DUPE_SHARDS[st]; else { s.heroes[id].n = (s.heroes[id].n || 0) + 1; G.ensureUsh(s)[byId(id).elem] += (C.DUPE_USHARD[st] || 0); s.pity = (s.pity || 0) + ((C.DUPE_PITY && C.DUPE_PITY[st]) || 0); } return false; }
     s.heroes[id] = { lb: 0, shards: 0, slv: 1 };
     return true;
   };

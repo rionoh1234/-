@@ -119,3 +119,7 @@
 @keyframes ascsweep { 0% { background-position: 130% 0; opacity: 1; } 100% { background-position: -70% 0; opacity: 0; } }
 
 .detail .name.dnm .nmt { white-space: nowrap; }   /* 2026-11-20 긴 이름은 fitName()이 글자를 줄임 */
+
+/* 여분 수(2026-11-29): ★1·★2 중복은 여분으로 쌓여 조합 재료가 됨 — 카드에 ×n, 조합 화면에서는 고른 수/가진 수 */
+.hcard .cnt { position: absolute; right: 5px; top: 26px; height: 18px; padding: 0 6px; border-radius: 6px; background: rgba(8,10,20,.78); border: 1px solid rgba(255,255,255,.22); color: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; }
+.hcard.sel .cnt { background: var(--crys); border-color: transparent; color: #06202e; }

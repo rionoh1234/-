@@ -54,7 +54,7 @@ let migrated = false;
 const CLOUD = { db: null, doc: null, busy: false, pending: false, lastOk: 0, err: '', timer: null };
 let NOSAVE = false;   // 서버 것으로 다시 여는 중(cloudRetry) — 그 사이 기기 저장을 덮어쓰지 않게
 function save(now) {   // now: 뽑기·조합·옵션 굴리기처럼 결과가 무작위인 행동 — 클라우드에도 바로 올림(강제 종료로 되돌리기 방지)
-  if (NOSAVE) return;
+  if (NOSAVE || CLOUD.hold) return;
   try { S.lastTs = Date.now(); localStorage.setItem(localKey(), G.serialize(S)); } catch (e) { }
   cloudSave(now);
 }
@@ -64,12 +64,41 @@ function cloudSave(now) {
   CLOUD.timer = setTimeout(cloudFlush, now ? 0 : 1500); // 연속 저장은 1.5초로 묶음
 }
 function cloudFlush() {
-  CLOUD.timer = null; if (!CLOUD.doc) return;
+  CLOUD.timer = null; if (!CLOUD.doc || NOSAVE) return;
   if (CLOUD.busy) { CLOUD.pending = true; return; }
   CLOUD.busy = true; CLOUD.pending = false;
-  const body = { json: G.serialize(S), lastTs: S.lastTs || Date.now(), v: S.v || 3, diag: diagInfo() };
-  CLOUD.doc.update(body).then(() => { CLOUD.lastOk = Date.now(); CLOUD.err = ''; }).catch(e => { CLOUD.err = (e && e.code) || 'error'; })
+  const put = () => { if (!CLOUD.doc || NOSAVE) return; const js = G.serialize(S), ts = S.lastTs || Date.now(); const body = { json: js, lastTs: ts, v: S.v || 3, diag: diagInfo() }; body[SKEY()] = { json: js, lastTs: ts };
+    return CLOUD.doc.update(body).then(() => { CLOUD.lastOk = Date.now(); CLOUD.mine = ts; CLOUD.err = ''; }); };
+  const recent = Date.now() - (CLOUD.lockT || 0) < 20000;   // 주인 확인은 20초에 한 번(화면을 끌 때의 마지막 저장이 확인 왕복 때문에 늦지 않게)
+  (recent ? Promise.resolve(true) : lockMine().then(m => { if (m) CLOUD.lockT = Date.now(); return m; }))
+    .then(mine => mine ? put() : superseded()).catch(e => { CLOUD.err = (e && e.code) || 'error'; })
     .finally(() => { CLOUD.busy = false; if (CLOUD.pending) cloudFlush(); });
+}
+// ---------- 기기 여러 대(2026-11-29, 사용자 '왜 한 번 초기화됐지'·'다른 폰에서 켜면 또 초기화됨?') ----------
+// 원인: 한 계정을 두 기기에서 열어 두면 각자 자기 상태를 15초마다 서버에 덮어써서, 오래 켜 둔 쪽의 낡은 상태가 다른 쪽 진행을 지움(11-29: 스테이지 45까지 간 진행이 아침 상태 3으로 되돌아감).
+// ① 주인 표시 locks/{아이디} = { sid }: 여는 쪽(부팅·화면으로 돌아옴)이 주인이 되고, 주인이 아닌 창은 저장을 멈춤 — 돌아왔을 때면 바로 서버 것으로 다시 열고(cloudCheck), 켜 둔 채 밀려났으면 창을 띄움(superseded).
+// ② 서버 문서의 이번 시즌 칸 s{시즌} = { json, lastTs }: 새 코드는 이 칸만 읽음 → 예전 코드로 떠 있는 창(주인 표시를 모름)이 json을 덮어써도 영향 없음. 지난 시즌 저장이 더 최신이라는 이유로 뽑혀 시즌 초기화가 다시 도는 일도 막음(openAccount).
+const SID = Math.random().toString(36).slice(2) + Date.now().toString(36), YIELD_KEY = 'starband_yield';
+const SKEY = () => 's' + C.SEASON;
+function cloudPick(d) { const k = d && d[SKEY()]; if (k && k.json) return { json: k.json, ts: k.lastTs || 0 }; return d && d.json ? { json: d.json, ts: d.lastTs || 0 } : null; }
+const lockDoc = () => CLOUD.db && ACCT ? CLOUD.db.doc('locks/' + ACCT.id) : null;
+function lockTake() { const l = lockDoc(); if (!l) return; CLOUD.lockT = Date.now(); try { l.set({ sid: SID, ts: Date.now() }).catch(() => { }); } catch (e) { } }
+async function lockMine() {   // 이 창이 아직 주인인가(확인이 안 되면 주인으로 봄 — 저장을 막지 않음)
+  const l = lockDoc(); if (!l) return true;
+  try { const sn = await withTimeout(l.get(), 5000); if (!sn || !sn.exists) return true; const d = sn.data(); return !d || !d.sid || d.sid === SID; } catch (e) { return true; }
+}
+function yieldReload() { NOSAVE = true; try { localStorage.setItem(YIELD_KEY, ACCT ? ACCT.id : ''); } catch (e) { } location.reload(); }   // 이 기기 저장은 버리고 서버 것으로 다시 엶
+let SUP = false;
+function superseded() {
+  if (NOSAVE) return; NOSAVE = true;
+  if (document.hidden) { CLOUD.yield = true; return; }   // 안 보이는 중이면 돌아왔을 때 다시 엶(boot.js)
+  SUP = true; modal(`<h2>다른 기기에서 접속 중</h2><div class="row" style="margin-top:12px"><button class="btn p" id="sup-go" style="flex:1">여기서 계속</button></div>`); $('#sup-go').onclick = yieldReload;
+}
+async function cloudCheck() {   // 화면으로 돌아왔을 때: 그 사이 다른 기기가 주인이 됐으면 덮어쓰지 않고 다시 엶
+  if (CLOUD.yield) { yieldReload(); return; }
+  if (!CLOUD.doc || NOSAVE || CLOUD.hold) return; CLOUD.hold = true;
+  const mine = await lockMine(); if (!mine) { yieldReload(); return; }
+  CLOUD.lockT = Date.now(); CLOUD.hold = false;
 }
 // ---------- 계정: 아이디·비밀번호로 클라우드(아티팩트 db) 문서 accounts/{아이디}에 저장. 기기와 무관 ----------
 // 비밀번호는 해시만 저장(친구끼리 쓰는 용도의 간단한 보호 — 중요한 비밀번호 재사용 금지). 이 기기의 localStorage는 계정별 캐시 + 자동 로그인 정보.
@@ -96,11 +125,15 @@ async function dbConnect(ms) {
   catch (e) { CLOUD.err = (e && e.code) || 'error'; return false; }
 }
 function localOf(id) { try { const raw = localStorage.getItem(SAVE_KEY + ':' + id); if (raw) { const s = G.deserialize(raw); if ((s.v || 1) >= 3) return s; } } catch (e) { } return null; }
-async function openAccount(id, d) { // 클라우드와 이 기기 캐시 중 더 최근 것
+async function openAccount(id, d) { // 서버(이번 시즌 칸 우선)와 이 기기 캐시 중 고름: 시즌이 높은 쪽 → 같으면 더 최근 것
   ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id);
-  let s = d && d.json ? G.deserialize(d.json) : null; const ts = d ? d.lastTs || 0 : 0;
-  const loc = localOf(id); if (loc && (loc.lastTs || 0) > ts && !(loc._off && ts > loc._off)) { s = loc; }   // _off(offlineOpen): 서버에 못 붙은 채 기기 저장으로 이어 한 표시 = 그때 기기 저장의 시각. 그 뒤로 서버 쪽이 더 나아가 있으면(다른 기기에서 진행) 서버 것을 씀
+  const c = cloudPick(d); let s = c ? G.deserialize(c.json) : null; const ts = c ? c.ts : 0; CLOUD.mine = ts;
+  let yielded = false; try { yielded = localStorage.getItem(YIELD_KEY) === id; localStorage.removeItem(YIELD_KEY); } catch (e) { }   // 다른 기기에 밀려 다시 여는 중 → 기기 캐시는 안 씀
+  const loc = yielded ? null : localOf(id);
+  if (loc) { const ls = loc.season || 1, cs = s ? s.season || 1 : 0;
+    if (ls > cs || (ls === cs && (loc.lastTs || 0) > ts && !(loc._off && ts > loc._off))) s = loc; }   // _off(offlineOpen): 서버에 못 붙은 채 기기 저장으로 이어 한 표시 = 그때 기기 저장의 시각. 그 뒤로 서버 쪽이 더 나아가 있으면(다른 기기에서 진행) 서버 것을 씀
   if (s) delete s._off;
+  lockTake();
   return s;
 }
 function loginScreen() {
@@ -134,7 +167,7 @@ function loginScreen() {
         const st = useLegacy ? legacy : G.newState(Date.now()); st.lastTs = Date.now();
         await CLOUD.db.doc('accounts/' + id).set({ h, json: G.serialize(st), lastTs: st.lastTs, v: st.v || 3, created: Date.now() });
         if (useLegacy) { try { await CLOUD.db.doc('save/main').update({ claimed: id }); } catch (e) { } }
-        ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id); done(id, h, st);
+        ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id); lockTake(); done(id, h, st);
       } catch (e) { msg('만들기 실패 (' + ((e && e.code) || 'error') + ')'); busy(false); }
     };
     $('#lg-pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lg-in').click(); });
@@ -149,8 +182,8 @@ function cloudRetry(n) {
   (async () => {
     if (!CLOUD.db) { if (!window.claude || typeof window.claude.use !== 'function') return; const db = await window.claude.use('db'); if (!db) return; CLOUD.db = db; }   // 이 창에서 끝내 안 되면 다음에 열 때 openAccount가 맞춤
     const sn = await withTimeout(CLOUD.db.doc('accounts/' + a.id).get(), 8000); if (!sn) return again(); if (!sn.exists) return; const d = sn.data(); if (d.h !== a.h) return;
-    if ((d.lastTs || 0) > (S._off || 0)) { NOSAVE = true; location.reload(); return; }   // 서버 쪽이 더 나아가 있음(다른 기기에서 진행) → 다시 열어 서버 것으로
-    CLOUD.doc = CLOUD.db.doc('accounts/' + a.id); OFFLINE = null; delete S._off; save(true);
+    const c = cloudPick(d); if (c && c.ts > (S._off || 0)) { NOSAVE = true; location.reload(); return; }   // 서버 쪽이 더 나아가 있음(다른 기기에서 진행) → 다시 열어 서버 것으로
+    CLOUD.doc = CLOUD.db.doc('accounts/' + a.id); OFFLINE = null; delete S._off; lockTake(); save(true);
   })().catch(again);
 }
 async function autoLogin() {
@@ -173,6 +206,7 @@ function modal(html) { $('#modal-box').classList.toggle('ill', html.includes('cl
 // 긴 영웅 이름(2026-11-20 신규 ★3 — '성벽의 수녀기사 세실리아' 등)이 두 줄로 꺾이지 않게 상세 창 이름 글자를 줄임(24 → 최소 15px)
 function fitName() { const t = document.querySelector('#modal-box .name.dnm .nmt'); if (!t) return; const row = t.parentElement; let fs = 24; t.style.fontSize = fs + 'px'; const other = [...row.children].filter(c => c !== t).reduce((w, c) => w + c.getBoundingClientRect().width + 7, 0); const max = Math.max(60, row.clientWidth - other); while (t.getBoundingClientRect().width > max && fs > 15) { fs--; t.style.fontSize = fs + 'px'; } }
 function closeModal() {
+  if (SUP) { yieldReload(); return; }   // '다른 기기에서 접속 중' 창은 닫아도 여기서 이어 하기(저장이 멈춘 채로 계속하지 않게)
   $('#modal').hidden = true; $('#modal-box').innerHTML = '';
   // 모달 안에서 돌파·강화·편성이 바뀌면 뒤의 목록(돌파 가능 표시 등)이 낡으므로 다시 그림 (스크롤 유지)
   if (S && tab !== 'battle') { const m = $('#main'); const sc = m.scrollTop; render(); m.scrollTop = sc; }
@@ -203,7 +237,7 @@ function heroCard(id, opts) {
   return `<div class="hcard s${ch.star} e-${ch.elem} ${owned ? '' : 'unowned'} ${inParty ? (pi === 0 ? 'ismain' : 'inparty') : ''} ${opts.sel ? 'sel' : ''} ${can ? 'canlb lbready' + (h.lb >= 5 ? ' trready' : '') : asc ? 'canlb' : ''}" data-id="${id}">
     <div class="port"><img src="${imgOf(id)}" alt="${ch.name}" loading="lazy">
       ${stars(ch.star)}${can ? `<span class="lbtag can lbr">${h.lb >= 5 ? '초월' : '돌파'} 가능</span>` : asc ? '<span class="lbtag can">승급 가능</span>' : owned ? lbTag(h.lb) : ''}
-      ${inParty ? `<span class="dep">${pi === 0 ? '대표' : '출전 ' + (pi + 1)}</span>` : ''}${opts.isNew ? '<span class="new">NEW</span>' : ''}${illOf(id) ? '<span class="ilbadge" title="일러스트">✦</span>' : ''}</div>
+      ${inParty ? `<span class="dep">${pi === 0 ? '대표' : '출전 ' + (pi + 1)}</span>` : ''}${opts.isNew ? '<span class="new">NEW</span>' : ''}${opts.cnt != null ? (opts.cnt ? `<span class="cnt">${opts.cnt}</span>` : '') : owned && h.n > 0 ? `<span class="cnt">×${h.n + 1}</span>` : ''}${illOf(id) ? '<span class="ilbadge" title="일러스트">✦</span>' : ''}</div>
     <div class="meta"><div class="nm">${ch.name}</div>
     <div class="lv">${elemDot(ch.elem)}${owned && G.heroLv ? `<b class="hlv">Lv.${G.heroLv(S, id)}</b> ` : ''}${C.ROLE_KR[ch.role]} · ${C.ELEM_NAME[ch.elem]}${owned && (h.slv || 1) > 1 ? `<span class="s">S${h.slv}</span>` : ''}</div></div>
   </div>`;

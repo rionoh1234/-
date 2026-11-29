@@ -23,12 +23,14 @@ async function boot() {
       o.gifts = Object.assign({}, o.gifts || {}, S.gifts || {}); if (S._off) o._off = S._off; DIAG.adopt = { from: S.maxClear || 0, to: o.maxClear || 0, t: Date.now() }; S = o; adopted = true; } } catch (e) { } }
   const fresh = !S;
   if (fresh) { S = G.newState(Date.now()); }
+  if (fresh || reset) S._dup = 1;   // 새로 시작한 저장은 되돌릴 중복이 없음
   if (!fresh && !reset) checkIdle();   // 오프라인 보상은 저장(save가 lastTs를 지금으로 덮어씀)보다 먼저 — 2026-10-30 버그 수정: 새로 열면 보상이 0이던 문제
   save(); cloudSave(true);
   for (const id in S.heroes) S.seen[id] = 1;
   if (S.sshard == null) S.sshard = 0; if (!S.relics) S.relics = {};
   G.refill(S, Date.now()); updateBadge();
   { const gifts = G.applyGifts(S, ACCT ? ACCT.id : ''); if (gifts.length) { save(); cloudSave(true); setTimeout(() => modal(`<h2>보상 도착</h2>${gifts.map(x => `<div class="tiny" style="margin:6px 0 4px">${x.gift.name}</div>${x.item ? eqCard(x.item, { noCmp: true }) : ''}${x.removed && x.removed.length ? `<div class="tiny" style="margin:0 0 6px">${x.removed.map(([nm, n]) => `${nm} −${n}`).join(' · ')}</div>` : ''}${x.items && x.items.length ? `<div class="eqbag">${x.items.map(it => eqCard(it, { small: true, noCmp: true })).join('')}</div>` : ''}${x.gift.gold || x.gift.crystal ? `<div class="big">${x.gift.gold ? `<span>+${fmt(x.gift.gold)} ${ico('gold')}</span>` : ''}${x.gift.crystal ? `<span>+${fmt(x.gift.crystal)} ${ico('crys')}</span>` : ''}</div>` : ''}`).join('')}`), 600); } }
+  { const back = G.dupeRestore(S); if (back.length) { save(); cloudSave(true); setTimeout(() => modal(`<h2>중복 영웅 복구</h2><div class="hgrid" style="margin-top:8px">${back.map(([id]) => heroCard(id, { noParty: true })).join('')}</div>`), 900); } }
   setTab('battle');
   if (fresh) setTimeout(() => toast(migrated ? '새로 시작' : '사냥 시작!', 3600), 400);
   if (reset) setTimeout(() => toast('시즌 ' + C.SEASON + ' 시작 — 이전 기록은 보관됨', 4200), 400);
@@ -38,7 +40,7 @@ async function boot() {
   window.addEventListener('resize', () => { if (onBattle()) BC.resize(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { BC.pause(); save(); cloudSave(true); }
-    else { const gap = (Date.now() - S.lastTs) / 60000; if (gap >= 1) checkIdle(); else S.lastTs = Date.now(); if (onBattle()) BC.start(); }
+    else { cloudCheck(); const gap = (Date.now() - S.lastTs) / 60000; if (gap >= 1) checkIdle(); else S.lastTs = Date.now(); if (onBattle()) BC.start(); }
   });
 }
 const start = () => boot();
