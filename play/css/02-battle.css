@@ -176,14 +176,18 @@
 #bchips button.lbtag.gim { height: 21px; }
 .elchip { margin-left: 0; }
 
-/* 넓은 화면 두 쪽(2026-11-29, 사용자 폴드8 '열었을 때 화면이랑 커버 화면을 똑같게, 오른쪽 페이지는 정보·뽑기·도감 화면'): 왼쪽 #bpane = 전투 화면(좁은 화면과 같은 배치), 오른쪽 #main = 누른 탭. 기준 폭 640px은 ui/core.js SPLITQ와 같아야 함 */
+/* 넓은 화면 두 쪽(2026-11-29, 사용자 폴드8 '열었을 때 화면이랑 커버 화면을 똑같게, 오른쪽 페이지는 정보·뽑기·도감 화면'): 왼쪽 #bpane = 전투 화면(좁은 화면과 같은 배치, 화면 맨 아래까지), 오른쪽 = #main(누른 탭) + 그 아래 탭 줄. 기준 폭 640px은 ui/core.js SPLITQ와 같아야 함 */
 #mid { flex: 1 1 auto; min-height: 0; display: flex; }
 #mid > #main { flex: 1 1 0; min-width: 0; }
 #bpane { display: none; --bh: 40px; }
+#fieldwrap { margin-inline: auto; }
 @media (min-width: 640px) {
-  #bpane:not(:empty) { display: block; flex: 1 1 0; min-width: 0; max-width: 520px; overflow: hidden auto; scrollbar-width: none; padding-block: 6px 16px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: 12px; }
+  #app:has(#bpane:not(:empty)) { display: grid; grid-template-columns: minmax(0, min(50%, 520px)) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  #app:has(#bpane:not(:empty)) > #top { grid-column: 1 / -1; }
+  #app:has(#bpane:not(:empty)) > #mid { display: contents; }
+  #app:has(#bpane:not(:empty)) > #tabs { grid-column: 2; grid-row: 3; grid-template-columns: repeat(5, 1fr); border-left: 1px solid var(--line); }
+  #bpane:not(:empty) { display: block; grid-column: 1; grid-row: 2 / 4; min-width: 0; overflow: hidden auto; scrollbar-width: none; padding: 6px 12px calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
   #bpane::-webkit-scrollbar { display: none; }
-  #bpane:not(:empty) + #main { border-left: 1px solid var(--line); }
-  #tabs { grid-template-columns: repeat(5, 1fr); }
+  #bpane:not(:empty) + #main { grid-column: 2; grid-row: 2; border-left: 1px solid var(--line); }
   #tabs button[data-tab="battle"] { display: none; }
 }

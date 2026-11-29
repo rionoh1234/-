@@ -10,7 +10,9 @@ function seasonCheck(old) {
 }
 async function boot() {
   $('#main').innerHTML = '<div class="card muted" style="margin-top:20px;text-align:center">불러오는 중…</div>';
-  if (await dbConnect()) { const a = await autoLogin(); S = a === undefined ? await loginScreen() : a; }
+  const sa = savedAcct();   // 로그인해 둔 기기는 연결을 더 오래 기다리고(12초), 그래도 안 되면 그 계정의 기기 저장으로 이어 함(ui/core.js offlineOpen) — 새 게임으로 떨어지지 않게
+  if (await dbConnect(sa ? 12000 : 4000)) { const a = await autoLogin(); S = a === undefined ? await loginScreen() : a; }
+  else if (sa && (S = offlineOpen(sa))) { }
   else S = load();   // 클라우드에 연결할 수 없는 창(권한 없음 등): 이 기기에만 저장
   let reset = false; if (S && (S.season || 1) < C.SEASON) { S = seasonCheck(S); reset = true; }
   const fresh = !S;
@@ -25,6 +27,7 @@ async function boot() {
   if (fresh) setTimeout(() => toast(migrated ? '새로 시작' : '사냥 시작!', 3600), 400);
   if (reset) setTimeout(() => toast('시즌 ' + C.SEASON + ' 시작 — 이전 기록은 보관됨', 4200), 400);
   setInterval(() => { if (!document.hidden) save(); }, 15000);
+  if (OFFLINE) cloudRetry();
   window.addEventListener('resize', () => { if (onBattle()) BC.resize(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { BC.pause(); save(); cloudSave(true); }

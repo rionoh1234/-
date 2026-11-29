@@ -52,7 +52,9 @@ let migrated = false;
 // ---------- 저장 ----------
 // ---------- 저장: 클라우드(아티팩트 db) 한 곳을 모든 기기가 공유. localStorage는 캐시 ----------
 const CLOUD = { db: null, doc: null, busy: false, pending: false, lastOk: 0, err: '', timer: null };
+let NOSAVE = false;   // 서버 것으로 다시 여는 중(cloudRetry) — 그 사이 기기 저장을 덮어쓰지 않게
 function save(now) {   // now: 뽑기·조합·옵션 굴리기처럼 결과가 무작위인 행동 — 클라우드에도 바로 올림(강제 종료로 되돌리기 방지)
+  if (NOSAVE) return;
   try { S.lastTs = Date.now(); localStorage.setItem(localKey(), G.serialize(S)); } catch (e) { }
   cloudSave(now);
 }
@@ -65,7 +67,7 @@ function cloudFlush() {
   CLOUD.timer = null; if (!CLOUD.doc) return;
   if (CLOUD.busy) { CLOUD.pending = true; return; }
   CLOUD.busy = true; CLOUD.pending = false;
-  const body = { json: G.serialize(S), lastTs: S.lastTs || Date.now(), v: S.v || 3 };
+  const body = { json: G.serialize(S), lastTs: S.lastTs || Date.now(), v: S.v || 3, diag: diagInfo() };
   CLOUD.doc.update(body).then(() => { CLOUD.lastOk = Date.now(); CLOUD.err = ''; }).catch(e => { CLOUD.err = (e && e.code) || 'error'; })
     .finally(() => { CLOUD.busy = false; if (CLOUD.pending) cloudFlush(); });
 }
@@ -81,15 +83,24 @@ async function pwHash(id, pw) {
   catch (e) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 'd' + (h >>> 0).toString(16); }
 }
 const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
-async function dbConnect() {
-  try { if (!window.claude || typeof window.claude.use !== 'function') return false; const db = await withTimeout(window.claude.use('db'), 4000); if (!db) return false; CLOUD.db = db; return true; }
+// 진단 기록(2026-11-29, 사용자 폴드8 '좌측 하단부가 잘린다'·'왜 한 번 초기화됐지' — 기기 화면을 볼 수 없어 추측으로 맞추던 것을 실제 값으로): 계정 문서의 diag에 화면 크기(좁을 때 n·넓을 때 w: [innerWidth, innerHeight, dpr, screen.width, screen.height])와, 계정 없이 이 기기에만 저장된 게임(local)의 요약을 같이 올림
+const DIAG = { vp: {}, local: undefined, off: 0 };
+function diagInfo() {
+  try { DIAG.vp[SPLIT ? 'w' : 'n'] = [innerWidth, innerHeight, +(devicePixelRatio || 1).toFixed(2), screen.width, screen.height];
+    if (DIAG.local === undefined) { DIAG.local = null; const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw); DIAG.local = { season: s.season || 1, maxClear: s.maxClear || 0, lastTs: s.lastTs || 0, created: s.created || 0, heroes: Object.keys(s.heroes || {}).length }; } }
+  } catch (e) { }
+  return { vp: DIAG.vp, local: DIAG.local || null, off: DIAG.off, t: Date.now() };
+}
+async function dbConnect(ms) {
+  try { if (!window.claude || typeof window.claude.use !== 'function') return false; const db = await withTimeout(window.claude.use('db'), ms || 4000); if (!db) return false; CLOUD.db = db; return true; }
   catch (e) { CLOUD.err = (e && e.code) || 'error'; return false; }
 }
 function localOf(id) { try { const raw = localStorage.getItem(SAVE_KEY + ':' + id); if (raw) { const s = G.deserialize(raw); if ((s.v || 1) >= 3) return s; } } catch (e) { } return null; }
 async function openAccount(id, d) { // 클라우드와 이 기기 캐시 중 더 최근 것
   ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id);
   let s = d && d.json ? G.deserialize(d.json) : null; const ts = d ? d.lastTs || 0 : 0;
-  const loc = localOf(id); if (loc && (loc.lastTs || 0) > ts) { s = loc; }
+  const loc = localOf(id); if (loc && (loc.lastTs || 0) > ts && !(loc._off && ts > loc._off)) { s = loc; }   // _off(offlineOpen): 서버에 못 붙은 채 기기 저장으로 이어 한 표시 = 그때 기기 저장의 시각. 그 뒤로 서버 쪽이 더 나아가 있으면(다른 기기에서 진행) 서버 것을 씀
+  if (s) delete s._off;
   return s;
 }
 function loginScreen() {
@@ -129,11 +140,23 @@ function loginScreen() {
     $('#lg-pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lg-in').click(); });
   });
 }
+function savedAcct() { try { const a = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); return a && a.id && a.h ? a : null; } catch (e) { return null; } }
+// 로그인해 둔 기기에서 저장 서버에 못 붙었을 때(2026-11-29): 예전에는 말없이 '계정 없는 이 기기 전용 게임'(SAVE_KEY)으로 떨어져 새 게임이 떴음(사용자 '왜 한 번 초기화됐지'의 유력한 원인 — 연결이 4초를 넘기면 발생). 이제는 그 계정의 기기 저장으로 이어 하고, 붙는 대로 서버에 올림
+let OFFLINE = null;
+function offlineOpen(a) { const loc = localOf(a.id); if (!loc) return undefined; if (!loc._off) loc._off = loc.lastTs || 1; ACCT = { id: a.id }; CLOUD.doc = null; OFFLINE = a; DIAG.off++; return loc; }
+function cloudRetry(n) {
+  const a = OFFLINE; if (!a) return; n = n || 0; const again = () => { if (n < 40) setTimeout(() => cloudRetry(n + 1), 15000); };
+  (async () => {
+    if (!CLOUD.db) { if (!window.claude || typeof window.claude.use !== 'function') return; const db = await window.claude.use('db'); if (!db) return; CLOUD.db = db; }   // 이 창에서 끝내 안 되면 다음에 열 때 openAccount가 맞춤
+    const sn = await withTimeout(CLOUD.db.doc('accounts/' + a.id).get(), 8000); if (!sn) return again(); if (!sn.exists) return; const d = sn.data(); if (d.h !== a.h) return;
+    if ((d.lastTs || 0) > (S._off || 0)) { NOSAVE = true; location.reload(); return; }   // 서버 쪽이 더 나아가 있음(다른 기기에서 진행) → 다시 열어 서버 것으로
+    CLOUD.doc = CLOUD.db.doc('accounts/' + a.id); OFFLINE = null; delete S._off; save(true);
+  })().catch(again);
+}
 async function autoLogin() {
-  let a = null; try { a = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); } catch (e) { }
-  if (!a || !a.id || !a.h) return undefined;
-  try { const sn = await withTimeout(CLOUD.db.doc('accounts/' + a.id).get(), 5000); if (!sn || !sn.exists) return undefined; const d = sn.data(); if (d.h !== a.h) return undefined; return await openAccount(a.id, d); }
-  catch (e) { return undefined; }
+  const a = savedAcct(); if (!a) return undefined;
+  try { const sn = await withTimeout(CLOUD.db.doc('accounts/' + a.id).get(), 8000); if (!sn) return offlineOpen(a); if (!sn.exists) return undefined; const d = sn.data(); if (d.h !== a.h) return undefined; return await openAccount(a.id, d); }
+  catch (e) { return offlineOpen(a); }
 }
 function logout() { try { cloudFlush(); localStorage.removeItem(ACCT_KEY); } catch (e) { } setTimeout(() => location.reload(), 600); }
 function load() {

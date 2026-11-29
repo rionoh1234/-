@@ -526,14 +526,19 @@ function renderPresets() {
   $('#pset-save').onclick = () => { presetSave = !presetSave; renderPresets(); };
 }
 // 전장 세로를 화면에 맞춤(2026-11-19, 사용자 '남는 공간을 전투 화면으로 꽉 채워' + '유물 줄까지 다 나와야 함'): 스탯 강화·유물이 접힌 상태에서 유물 줄 아래가 탭 바 위에 딱 닿게. 최소 280, 최대 560(처음 크기 325)
-// 전장 최소 세로 280 → 200(2026-11-29, 폴드8 커버처럼 세로가 짧은 화면에서도 유물 줄까지 한 화면). 넓은 화면에서는 전투 화면이 왼쪽 #bpane에 들어감(ui/core.js SPLIT) — 맞추는 기준 상자만 다름
-const FIT = { min: 200, max: 560 };
+// 전장 최소 세로 280 → 200(2026-11-29, 폴드8 커버처럼 세로가 짧은 화면에서도 유물 줄까지 한 화면). 그래도 모자라면 전장 폭을 줄여 가운데에 둠(비율 360:200 유지, 최소 폭 FIT.w) — 사용자 '좌측 하단부가 잘린다': 어떤 화면에서도 유물 줄이 잘리지 않게.
+// 넓은 화면에서는 전투 화면이 왼쪽 #bpane에 들어감(ui/core.js SPLIT) — 맞추는 기준 상자만 다름
+const FIT = { min: 200, max: 560, w: 200 };
 function fitField() {
-  const cv = $('#field'), last = $('#relicpanel'), m = cv && (cv.closest('#bpane') || $('#main')); if (!m || !last || !cv.clientWidth) return;
+  const cv = $('#field'), fw = $('#fieldwrap'), last = $('#relicpanel'), m = cv && (cv.closest('#bpane') || $('#main')); if (!m || !fw || !last || !cv.clientWidth) return;
   let open = 0; for (const p of [$('#uppanel'), $('#relicpanel')]) if (p && p.classList.contains('open')) { const h = p.querySelector('.phead'); open += p.offsetHeight - (h ? h.offsetHeight : 0); }
   const pb = parseFloat(getComputedStyle(m).paddingBottom) || 0; const free = m.getBoundingClientRect().bottom - pb - (last.getBoundingClientRect().bottom + m.scrollTop - open);
-  const nh = Math.max(FIT.min, Math.min(FIT.max, Math.round((cv.clientHeight + free) * F.W / cv.clientWidth)));
-  if (Math.abs(nh - F.H) < 4) return;
+  const avail = cv.clientHeight + free, w0 = cv.clientWidth; fw.style.maxWidth = ''; const full = cv.clientWidth;   // avail: 전장이 쓸 수 있는 세로(px), full: 줄이지 않은 폭
+  let nh = Math.round(avail * F.W / full);
+  if (nh < FIT.min) { nh = FIT.min; fw.style.maxWidth = Math.max(FIT.w, Math.floor(avail * F.W / FIT.min)) + 'px'; }
+  nh = Math.min(FIT.max, nh);
+  if (Math.abs(nh - F.H) < 4 && cv.clientWidth === w0) return;
+  if (Math.abs(nh - F.H) < 4) { BC.resize(); return; }
   F.setH(nh); if (RPG.BG && RPG.BG.setH) RPG.BG.setH(nh); BC.resize(); if (BC.st) BC.rebuild(true);
 }
 window.addEventListener('resize', () => { if (onBattle()) setTimeout(fitField, 50); });
