@@ -77,7 +77,7 @@ const BC = {
     if (!S.navV) { if (S.stage < S.maxClear) S.stage = S.maxClear; S.navV = 1; }   // 수동 이동 버튼 삭제(2026-11-15): 예전에 아래 스테이지로 내려 두었던 저장은 최고 스테이지로 한 번 올림
     if (!this.st) this.rebuild(false);
     this.cv = $('#field'); this.cx = this.cv ? this.cv.getContext('2d') : null; if (this.cv) this.resize();
-    if (tab === 'battle') renderBattleHead();
+    if (onBattle()) renderBattleHead();
     if (this.running) return;
     this.running = true; this.last = performance.now(); this.acc = 0;
     this.raf = requestAnimationFrame((t) => this.frame(t));
@@ -96,7 +96,7 @@ const BC = {
     let n = 0; while (this.acc >= F.TICK && n++ < 30) { F.tick(this.st); this.acc -= F.TICK; }
     if (this.ctx.kind === 'stage') { this.gemAcc = (this.gemAcc || 0) + dt * C.idleRate(C.sOld(S.maxClear)).crystal / 60; if (this.gemAcc >= 1) { const g = Math.floor(this.gemAcc); S.crystal += g; this.gemAcc -= g; } }   // 접속 중에도 방치 보상과 같은 비율로 보석(정체 구간에서 접속이 방치보다 손해 보던 문제)
     this.events();
-    if (tab === 'battle' && this.cx && this.cv && this.cv.isConnected) { this.draw(dt); this.hud(); } else { this.st.fx.length = 0; this.st.texts.length = 0; this.tickRetry(); }
+    if (onBattle() && this.cx && this.cv && this.cv.isConnected) { this.draw(dt); this.hud(); } else { this.st.fx.length = 0; this.st.texts.length = 0; this.tickRetry(); }
     this.raf = requestAnimationFrame((t) => this.frame(t));
   },
   events() {
@@ -151,14 +151,14 @@ const BC = {
           }
           this.bossAt = null;
           // 도전은 이용권을 쓰지 않음 — 깨면 바로 다음 레벨로 이어서 도전(실패하면 스테이지로)
-          this.ctx = next <= C.dgCap(S) ? { kind: 'dungeon', dkind: this.ctx.dkind, level: next } : { kind: 'stage' }; this.st = null; this.rebuild(false); if (tab === 'battle') renderBattleHead();
+          this.ctx = next <= C.dgCap(S) ? { kind: 'dungeon', dkind: this.ctx.dkind, level: next } : { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead();
         }
         save(); renderTop();
       }
       else if (e.t === 'bossfail') { addLog(`<span class="lose">보스에게 패배</span>`); { const B = st.boss, pc = B ? B.hp / B.maxHp * 100 : null; bigPop('lose', '전멸', pc == null ? '' : `보스 체력 ${pc < 10 ? pc.toFixed(1) : Math.ceil(pc)}%`, 1800); } if (k === 'stage') this.fallback(); }
       else if (e.t === 'dead') { addLog(`<span class="lose">원정대가 쓰러졌습니다</span> 잠시 후 부활`); if (k === 'stage') this.fallback(); }
       else if (e.t === 'raidend') { if (k === 'dummy') this.dummyEnd(); else this.raidEnd(e.dmg, false); }
-      else if (e.t === 'lost') { if (k === 'dungeon') { const d = C.DG[this.ctx.dkind]; feed(`${d.name} Lv.${this.ctx.level} 실패 · 최고 Lv.${S.dg[this.ctx.dkind].lv}`); this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (tab === 'battle') renderBattleHead(); save(); } else if (k === 'tower') { addLog(`<span class="lose">탑 ${this.ctx.floor}층 실패</span> 스테이지로 복귀`); feed(`탑 ${this.ctx.floor}층 실패`); this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (tab === 'battle') renderBattleHead(); } else if (k === 'raid') this.raidEnd(st.dmgDealt, false); else if (k === 'dummy') this.dummyEnd(); }
+      else if (e.t === 'lost') { if (k === 'dungeon') { const d = C.DG[this.ctx.dkind]; feed(`${d.name} Lv.${this.ctx.level} 실패 · 최고 Lv.${S.dg[this.ctx.dkind].lv}`); this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead(); save(); } else if (k === 'tower') { addLog(`<span class="lose">탑 ${this.ctx.floor}층 실패</span> 스테이지로 복귀`); feed(`탑 ${this.ctx.floor}층 실패`); this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead(); } else if (k === 'raid') this.raidEnd(st.dmgDealt, false); else if (k === 'dummy') this.dummyEnd(); }
       else if (e.t === 'skill') { if (e.ult) ult = e; if (e.sig) addLog(`✦ ${e.who}: <b style="color:var(--gold)">${e.name}</b>`); }
     }
     st.events.length = 0;
@@ -174,13 +174,13 @@ const BC = {
     const st = this.st, c = this.ctx, D = S.dummy || (S.dummy = { team: '', el: '', log: [] });
     const rec = { ts: Date.now(), team: c.team || '', el: c.el || '', dmg: st.dmgDealt, t: st.params.raidTime, h: st.heroes.map(h => [h.id, Math.round(h.dmgOut || 0)]) };
     D.log.unshift(rec); D.log = D.log.slice(0, 12);
-    this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (tab === 'battle') renderBattleHead(); save(); openDummyResult(0);
+    this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead(); save(); openDummyResult(0);
   },
   raidEnd(dmg, killed) {
     S.raid.total += dmg; if (dmg > S.raid.best) S.raid.best = dmg;
     const rw = C.raidReward(dmg, this.st.params.boss.hp, this.st.params.boss.elem); S.crystal += rw.crystal; G.giveUsh(S, rw); S.sshard = (S.sshard || 0) + rw.sshard;
     feed(`레이드 ${killed ? '보스 처치' : '종료'} · 피해 ${fmt(dmg)} ${rewardTxt(rw)}`);
-    this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (tab === 'battle') renderBattleHead(); save(); renderTop();
+    this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead(); save(); renderTop();
   },
   tickRetry() {
     if (this.ctx.kind === 'stage' && this.retryAt && Date.now() > this.retryAt && S.stage <= S.maxClear && S.stage < C.STAGE_MAX && S.autoBoss !== false) {
@@ -407,11 +407,11 @@ function gimSwapIn(id, g) {   // 답 영웅을 한 번에 출전: 빈 자리가 
 // 전장 한가운데 큰 알림(관문 돌파·빠른 진격·전멸 등 '해소'의 순간) — 한 번에 하나씩 차례로(겹치면 읽을 수 없음)
 const BIGQ = []; let bigOn = false;
 function bigPop(cls, title, sub, ms) {
-  if (tab !== 'battle' || !document.getElementById('fieldwrap')) return;
+  if (!onBattle() || !document.getElementById('fieldwrap')) return;
   if (BIGQ.length < 3) BIGQ.push({ cls, title, sub, ms: ms || 2000 }); if (!bigOn) bigNext();
 }
 function bigNext() {
-  const w = document.getElementById('fieldwrap'), x = BIGQ.shift(); if (!x || !w || tab !== 'battle') { BIGQ.length = 0; bigOn = false; return; }
+  const w = document.getElementById('fieldwrap'), x = BIGQ.shift(); if (!x || !w || !onBattle()) { BIGQ.length = 0; bigOn = false; return; }
   bigOn = true; const ms = BIGQ.length ? Math.min(x.ms, 1300) : x.ms;   // 뒤에 기다리는 알림이 있으면 짧게
   const d = document.createElement('div'); d.className = 'bigpop ' + x.cls; d.style.animationDuration = ms + 'ms'; d.innerHTML = `<i></i><b>${x.title}</b>${x.sub ? `<span>${x.sub}</span>` : ''}`; w.appendChild(d);
   setTimeout(() => { d.remove(); bigNext(); }, ms);
@@ -461,7 +461,7 @@ function ultTags(sk, hid, elem) {
   return head.concat(rest).slice(0, 3);
 }
 function showUlt(e) {
-  const el = document.getElementById('ultban'); if (!el || tab !== 'battle') return;
+  const el = document.getElementById('ultban'); if (!el || !onBattle()) return;
   const now = performance.now(); if (now - ultAt < ULT_GAP_MS) return; ultAt = now;
   const c = illCfg(e.hid), im = el.querySelector('.ui');
   if (c) { // 얼굴 전체가 띠 높이에 들어가도록 축소: 얼굴 높이(h%)가 띠의 약 82%를 차지하게 맞추고, 얼굴 중심을 상자 왼쪽 30%·세로 중앙에 둔다
@@ -482,19 +482,19 @@ function showUlt(e) {
 }
 function addLog() { }   // 전투 로그 줄은 없앰 (획득 내역은 전장 좌측 feed로)
 function feed(html) { // 전장 좌측 상단 획득 알림: 최대 4줄, 3초 뒤 사라짐
-  const f = document.getElementById('feed'); if (!f || tab !== 'battle') return;
+  const f = document.getElementById('feed'); if (!f || !onBattle()) return;
   const d = document.createElement('div'); d.innerHTML = html; f.appendChild(d);
   while (f.children.length > 4) f.removeChild(f.firstChild);
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 520); }, 3000);
 }
 
 function renderBattle(m) {
-  m.innerHTML = `<div id="bcolL"><div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-auto" aria-label="보스 도전"><span><svg width="20" height="20"><use href="#i-skull"/></svg></span></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
-    <div id="fieldwrap"><canvas id="field" width="360" height="325"></canvas><div id="bstat" aria-hidden="true"></div><div id="feed"></div><div id="ultban" aria-hidden="true"><div class="ui"></div><div class="ut"><small></small><b></b><span class="ud"></span></div></div></div></div>
-    <div id="bcolR"><div id="killov"><div id="presets"></div></div>
+  m.innerHTML = `<div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-auto" aria-label="보스 도전"><span><svg width="20" height="20"><use href="#i-skull"/></svg></span></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
+    <div id="fieldwrap"><canvas id="field" width="360" height="325"></canvas><div id="bstat" aria-hidden="true"></div><div id="feed"></div><div id="ultban" aria-hidden="true"><div class="ui"></div><div class="ut"><small></small><b></b><span class="ud"></span></div></div></div>
+    <div id="killov"><div id="presets"></div></div>
     <div id="pstrip"></div>
     <div class="card" id="uppanel"></div>
-    <div class="card" id="relicpanel"></div></div>`;
+    <div class="card" id="relicpanel"></div>`;
   $('#b-exit').onclick = () => { if (BC.ctx.kind !== 'dungeon' && BC.ctx.kind !== 'tower' && BC.ctx.kind !== 'dummy') return; BC.ctx = { kind: 'stage' }; BC.st = null; BC.rebuild(false); renderBattleHead(); save(); };   // 던전·탑 도중 나가기(예전에는 '이전 스테이지' 버튼이 겸했음)
   $('#b-speed').onclick = () => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; save(); renderBattleHead(); };
   $('#b-auto').onclick = () => { S.autoBoss = S.autoBoss === false; if (BC.st) BC.st.params.autoBoss = S.autoBoss !== false; save(); renderBattleHead(); };
@@ -526,25 +526,17 @@ function renderPresets() {
   $('#pset-save').onclick = () => { presetSave = !presetSave; renderPresets(); };
 }
 // 전장 세로를 화면에 맞춤(2026-11-19, 사용자 '남는 공간을 전투 화면으로 꽉 채워' + '유물 줄까지 다 나와야 함'): 스탯 강화·유물이 접힌 상태에서 유물 줄 아래가 탭 바 위에 딱 닿게. 최소 280, 최대 560(처음 크기 325)
-// 넓은 화면(폴드 펼침 등, css 02-battle.css 640px 이상)은 좌우 2단(2026-11-29 사용자 '폴드8로 바뀌면서 화면 비율을 다시' → '좌우 2단'): 왼쪽 단 = 제목 + 전장, 전장 세로를 왼쪽 단 높이에 맞춤. 좁은 화면에서는 #bcolL·#bcolR이 display: contents라 예전 한 줄 배치 그대로
+// 전장 최소 세로 280 → 200(2026-11-29, 폴드8 커버처럼 세로가 짧은 화면에서도 유물 줄까지 한 화면). 넓은 화면에서는 전투 화면이 왼쪽 #bpane에 들어감(ui/core.js SPLIT) — 맞추는 기준 상자만 다름
 const FIT = { min: 200, max: 560 };
 function fitField() {
-  const m = $('#main'), cv = $('#field'), last = $('#relicpanel'), L = $('#bcolL'); if (!m || !cv || !last || !L || !cv.clientWidth) return;
-  const pb = parseFloat(getComputedStyle(m).paddingBottom) || 0; let nh;
-  if (getComputedStyle(L).display !== 'contents') {
-    const avail = Math.max(120, m.getBoundingClientRect().bottom - pb - $('#fieldwrap').getBoundingClientRect().top - 2);
-    L.style.maxWidth = Math.floor(avail * F.W / FIT.min) + 'px';   // 전장이 최소 세로일 때도 한 화면에 들어오는 폭까지만
-    nh = Math.max(FIT.min, Math.min(FIT.max, Math.round(avail * F.W / cv.clientWidth)));
-  } else {
-    L.style.maxWidth = '';
-    let open = 0; for (const p of [$('#uppanel'), $('#relicpanel')]) if (p && p.classList.contains('open')) { const h = p.querySelector('.phead'); open += p.offsetHeight - (h ? h.offsetHeight : 0); }
-    const free = m.getBoundingClientRect().bottom - pb - (last.getBoundingClientRect().bottom + m.scrollTop - open);
-    nh = Math.max(FIT.min, Math.min(FIT.max, Math.round((cv.clientHeight + free) * F.W / cv.clientWidth)));
-  }
+  const cv = $('#field'), last = $('#relicpanel'), m = cv && (cv.closest('#bpane') || $('#main')); if (!m || !last || !cv.clientWidth) return;
+  let open = 0; for (const p of [$('#uppanel'), $('#relicpanel')]) if (p && p.classList.contains('open')) { const h = p.querySelector('.phead'); open += p.offsetHeight - (h ? h.offsetHeight : 0); }
+  const pb = parseFloat(getComputedStyle(m).paddingBottom) || 0; const free = m.getBoundingClientRect().bottom - pb - (last.getBoundingClientRect().bottom + m.scrollTop - open);
+  const nh = Math.max(FIT.min, Math.min(FIT.max, Math.round((cv.clientHeight + free) * F.W / cv.clientWidth)));
   if (Math.abs(nh - F.H) < 4) return;
   F.setH(nh); if (RPG.BG && RPG.BG.setH) RPG.BG.setH(nh); BC.resize(); if (BC.st) BC.rebuild(true);
 }
-window.addEventListener('resize', () => { if (tab === 'battle') setTimeout(fitField, 50); });
+window.addEventListener('resize', () => { if (onBattle()) setTimeout(fitField, 50); });
 // 상태 아이콘(2026-11-15, 사용자 '보스에 걸린 디버프·버프를 시간 바 아래에, 영웅 버프는 초상화 아래 작은 아이콘으로'): 전투 엔진의 지속 효과(u.b · 보호막 · 흡혈 강화)를 그대로 읽음
 //   [아이콘, 버프(b)·디버프(d), 꾸밈(u 올림 화살표 · dn 내림 화살표 · f 채움)]. 색은 그 유닛 기준 — 버프 = 푸른색, 디버프 = 붉은색(보스·영웅 같은 기준. 처음엔 '내 편에 좋은가'로 칠해 보스의 화상이 푸르게 나왔고, 사용자 '화상도 디버프잖아')
 const ST_DEF = { stun: ['stun', 'd', ''], burn: ['flame', 'd', ''], mark: ['mark', 'd', ''], defD: ['shield', 'd', 'dn'], atkD: ['sword', 'd', 'dn'], slow: ['sand', 'd', ''], ice: ['sand', 'd', 'f'],
@@ -674,4 +666,4 @@ function renderRelics() {
   $('#relic-tg').onclick = () => { setFold('relic', !open); renderRelics(); };
   p.querySelectorAll('button[data-relic]').forEach(b => b.onclick = () => { if (G.relicUp(S, b.dataset.relic)) { save(); renderTop(); renderRelics(); if (BC.st) BC.rebuild(true); const r = C.RELICS[b.dataset.relic]; toast(`${r.name} Lv.${G.relicLv(S, b.dataset.relic)} · ${r.fmt(G.relicLv(S, b.dataset.relic))}`); } });
 }
-setInterval(() => { if (S && tab === 'battle' && !document.hidden) { renderTop(); const p = $('#uppanel'); if (p) p.querySelectorAll('button[data-up]').forEach(b => { const c = G.upCost(S, b.dataset.up, +b.dataset.n); b.disabled = c.n === 0 || S.gold < c.cost; b.classList.toggle('p', b.dataset.n === '1' && c.n > 0 && S.gold >= c.cost); }); } }, 1000);
+setInterval(() => { if (S && onBattle() && !document.hidden) { renderTop(); const p = $('#uppanel'); if (p) p.querySelectorAll('button[data-up]').forEach(b => { const c = G.upCost(S, b.dataset.up, +b.dataset.n); b.disabled = c.n === 0 || S.gold < c.cost; b.classList.toggle('p', b.dataset.n === '1' && c.n > 0 && S.gold >= c.cost); }); } }, 1000);

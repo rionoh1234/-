@@ -25,10 +25,10 @@ async function boot() {
   if (fresh) setTimeout(() => toast(migrated ? '새로 시작' : '사냥 시작!', 3600), 400);
   if (reset) setTimeout(() => toast('시즌 ' + C.SEASON + ' 시작 — 이전 기록은 보관됨', 4200), 400);
   setInterval(() => { if (!document.hidden) save(); }, 15000);
-  window.addEventListener('resize', () => { if (tab === 'battle') BC.resize(); });
+  window.addEventListener('resize', () => { if (onBattle()) BC.resize(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { BC.pause(); save(); cloudSave(true); }
-    else { const gap = (Date.now() - S.lastTs) / 60000; if (gap >= 1) checkIdle(); else S.lastTs = Date.now(); if (tab === 'battle') BC.start(); }
+    else { const gap = (Date.now() - S.lastTs) / 60000; if (gap >= 1) checkIdle(); else S.lastTs = Date.now(); if (onBattle()) BC.start(); }
   });
 }
 const start = () => boot();

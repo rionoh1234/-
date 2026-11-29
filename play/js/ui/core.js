@@ -43,6 +43,10 @@ function openViewer(src) {
 
 let S = null;
 let tab = 'battle';
+// 넓은 화면 두 쪽(2026-11-29, 사용자 폴드8 '열었을 때 화면이랑 커버 화면을 똑같게 한 다음에 오른쪽 페이지는 정보나 뽑기, 도감 누르면 나오는 화면으로. 기본은 정보 페이지로'): 폭 640px 이상이면 왼쪽 #bpane에 전투 화면(좁은 화면과 같은 한 줄 배치)을 늘 두고, 탭은 오른쪽 #main만 바꾼다. 이때 tab은 'battle'이 되지 않음(기본 'heroes') — 전투 화면이 보이는지는 onBattle()로 물을 것
+const SPLITQ = window.matchMedia('(min-width: 640px)'); let SPLIT = SPLITQ.matches;
+const onBattle = () => SPLIT || tab === 'battle';
+SPLITQ.addEventListener('change', () => { SPLIT = SPLITQ.matches; if (!S || $('#tabs').style.display === 'none') return; $('#bpane').innerHTML = ''; if (!SPLIT) tab = 'battle'; setTab(tab); });
 let migrated = false;
 
 // ---------- 저장 ----------
@@ -185,6 +189,7 @@ function heroCard(id, opts) {
 // ---------- 탭 ----------
 let dgAnim = false;
 function setTab(t) {
+  if (SPLIT && t === 'battle') t = tab === 'battle' ? 'heroes' : tab;   // 넓은 화면: 전투는 왼쪽에 늘 있음 → 오른쪽은 보던 탭 그대로(처음엔 정보)
   if (t === 'challenge' && tab !== 'challenge') dgAnim = true;
   tab = t;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
@@ -209,7 +214,10 @@ $('#btn-settings').onclick = () => openSettings();
 
 function render() {
   renderTop(); if (S && S.dg) updateBadge();
-  const m = $('#main'); m.scrollTop = 0;
+  if (SPLIT && tab === 'battle') { setTab('heroes'); return; }
+  const m = $('#main'), bp = $('#bpane'); m.scrollTop = 0;
+  if (SPLIT) { if (!bp.firstChild) renderBattle(bp); else { BC.start(); renderPresets(); renderUpgrades(); fitField(); } }
+  else if (bp.firstChild) bp.innerHTML = '';
   if (tab === 'battle') renderBattle(m);
   else if (tab === 'heroes') renderHeroes(m);
   else if (tab === 'gacha') renderGacha(m);
