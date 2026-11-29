@@ -125,13 +125,15 @@ async function dbConnect(ms) {
   catch (e) { CLOUD.err = (e && e.code) || 'error'; return false; }
 }
 function localOf(id) { try { const raw = localStorage.getItem(SAVE_KEY + ':' + id); if (raw) { const s = G.deserialize(raw); if ((s.v || 1) >= 3) return s; } } catch (e) { } return null; }
-async function openAccount(id, d) { // 서버(이번 시즌 칸 우선)와 이 기기 캐시 중 고름: 시즌이 높은 쪽 → 같으면 더 최근 것
+async function openAccount(id, d) { // 서버(이번 시즌 칸 우선)와 이 기기 캐시 중 고름: 시즌이 높은 쪽 → 누적 처치(stats.kills)가 많은 쪽 → 더 최근 것.
+  // 처치 수를 시각보다 먼저 보는 이유(2026-11-29 사용자 '새 폰으로 켜면 자동 로그인 때문에 knight082가 덮어씌워질 거 아녀'): 뒤에 떠 있던 낡은 창은 다시 켜지는 순간 자기 상태를 '지금' 시각으로 저장하므로 시각만 보면 낡은 쪽이 이김. 처치 수는 한 계정 안에서 줄지 않음
   ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id);
   const c = cloudPick(d); let s = c ? G.deserialize(c.json) : null; const ts = c ? c.ts : 0; CLOUD.mine = ts;
   let yielded = false; try { yielded = localStorage.getItem(YIELD_KEY) === id; localStorage.removeItem(YIELD_KEY); } catch (e) { }   // 다른 기기에 밀려 다시 여는 중 → 기기 캐시는 안 씀
   const loc = yielded ? null : localOf(id);
   if (loc) { const ls = loc.season || 1, cs = s ? s.season || 1 : 0;
-    if (ls > cs || (ls === cs && (loc.lastTs || 0) > ts && !(loc._off && ts > loc._off))) s = loc; }   // _off(offlineOpen): 서버에 못 붙은 채 기기 저장으로 이어 한 표시 = 그때 기기 저장의 시각. 그 뒤로 서버 쪽이 더 나아가 있으면(다른 기기에서 진행) 서버 것을 씀
+    const lk = (loc.stats && loc.stats.kills) || 0, ck = s ? (s.stats && s.stats.kills) || 0 : 0;
+    if (ls > cs || (ls === cs && (lk > ck || (lk === ck && (loc.lastTs || 0) > ts && !(loc._off && ts > loc._off))))) s = loc; }   // _off(offlineOpen): 서버에 못 붙은 채 기기 저장으로 이어 한 표시 = 그때 기기 저장의 시각. 그 뒤로 서버 쪽이 더 나아가 있으면(다른 기기에서 진행) 서버 것을 씀
   if (s) delete s._off;
   lockTake();
   return s;
