@@ -89,7 +89,7 @@ function diagInfo() {
   try { DIAG.vp[SPLIT ? 'w' : 'n'] = [innerWidth, innerHeight, +(devicePixelRatio || 1).toFixed(2), screen.width, screen.height];
     if (DIAG.local === undefined) { DIAG.local = null; const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw); DIAG.local = { season: s.season || 1, maxClear: s.maxClear || 0, lastTs: s.lastTs || 0, created: s.created || 0, heroes: Object.keys(s.heroes || {}).length }; } }
   } catch (e) { }
-  return { vp: DIAG.vp, local: DIAG.local || null, off: DIAG.off, t: Date.now() };
+  return { vp: DIAG.vp, local: DIAG.local || null, off: DIAG.off, adopt: DIAG.adopt || null, t: Date.now() };
 }
 async function dbConnect(ms) {
   try { if (!window.claude || typeof window.claude.use !== 'function') return false; const db = await withTimeout(window.claude.use('db'), ms || 4000); if (!db) return false; CLOUD.db = db; return true; }

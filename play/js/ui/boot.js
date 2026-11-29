@@ -15,6 +15,12 @@ async function boot() {
   else if (sa && (S = offlineOpen(sa))) { }
   else S = load();   // 클라우드에 연결할 수 없는 창(권한 없음 등): 이 기기에만 저장
   let reset = false; if (S && (S.season || 1) < C.SEASON) { S = seasonCheck(S); reset = true; }
+  // 연결이 늦어 '계정 없는 이 기기 전용 게임'으로 떨어져 있던 동안의 진행을 계정으로 옮김(2026-11-29, 사용자 '스테이지 3보다 훨씬 진행했었음, 45인가까지' — 서버에는 3까지만 있었음). 같은 시즌이고, 계정 쪽 상태보다 나중에 만들어졌고, 더 멀리 간 경우에만. 옮긴 저장과 밀려난 계정 상태는 기기에 이름을 바꿔 보관(다시 옮기지 않게)
+  let adopted = false; diagInfo();
+  if (S && ACCT && !reset) { try { const raw = localStorage.getItem(SAVE_KEY), o = raw ? G.deserialize(raw) : null;
+    if (o && (o.v || 1) >= 3 && (o.season || 1) === C.SEASON && (S.season || 1) === C.SEASON && (o.created || 0) > (S.created || 0) && (o.maxClear || 0) > (S.maxClear || 0)) {
+      localStorage.setItem(SAVE_KEY + '#pre_adopt:' + ACCT.id, G.serialize(S)); localStorage.setItem(SAVE_KEY + '#adopted', raw); localStorage.removeItem(SAVE_KEY);
+      o.gifts = Object.assign({}, o.gifts || {}, S.gifts || {}); if (S._off) o._off = S._off; DIAG.adopt = { from: S.maxClear || 0, to: o.maxClear || 0, t: Date.now() }; S = o; adopted = true; } } catch (e) { } }
   const fresh = !S;
   if (fresh) { S = G.newState(Date.now()); }
   if (!fresh && !reset) checkIdle();   // 오프라인 보상은 저장(save가 lastTs를 지금으로 덮어씀)보다 먼저 — 2026-10-30 버그 수정: 새로 열면 보상이 0이던 문제
@@ -26,6 +32,7 @@ async function boot() {
   setTab('battle');
   if (fresh) setTimeout(() => toast(migrated ? '새로 시작' : '사냥 시작!', 3600), 400);
   if (reset) setTimeout(() => toast('시즌 ' + C.SEASON + ' 시작 — 이전 기록은 보관됨', 4200), 400);
+  if (adopted) setTimeout(() => toast('이 기기 진행 불러옴', 4200), 400);
   setInterval(() => { if (!document.hidden) save(); }, 15000);
   if (OFFLINE) cloudRetry();
   window.addEventListener('resize', () => { if (onBattle()) BC.resize(); });
