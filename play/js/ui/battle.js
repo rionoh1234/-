@@ -117,13 +117,15 @@ const BC = {
           if (first && C.SLOT_UNLOCK.includes(stage)) { feed(`동료 슬롯 개방 · ${C.partySlots(S.maxClear)}명`); bigPop('gate', '동료 슬롯 개방', `원정대 ${C.partySlots(S.maxClear)}명`, 2200); }
           if (first && stage % (100 * C.STAGE_DISP) === 0) feed(`심화 ${stage / (100 * C.STAGE_DISP)} 지역 개방`);
           const front = S.autoBoss !== false && stage === S.maxClear;
-          if (first && front && stage >= C.RUSH.min && this.bossAt != null && st.t - this.bossAt >= 0 && st.t - this.bossAt <= C.RUSH.sec && stage < C.STAGE_MAX) {   // 빠른 진격
-            const R = G.rush(S, C.RUSH.n); this.bossAt = null;
+          if (first && front && this.bossAt != null && st.t - this.bossAt >= 0 && st.t - this.bossAt <= C.RUSH.sec && stage < C.STAGE_MAX) {   // 빠른 진격(RUSH.min 미만은 RUSH.low씩)
+            const R = G.rush(S, stage >= C.RUSH.min ? C.RUSH.n : C.RUSH.low); this.bossAt = null;
+            const slotUp = C.SLOT_UNLOCK.some(x => x >= R.from && x <= R.to); if (slotUp) feed(`동료 슬롯 개방 · ${C.partySlots(S.maxClear)}명`);
             feed(`<b style="color:var(--gold)">빠른 진격</b> ${R.from}~${R.to} +${fmt(R.gold)}${ico('gold')} +${fmt(R.crystal)}${ico('crys')}${R.sshard ? ' +' + R.sshard + ico('ssh') : ''}`);
             for (const dr of R.drops) { if (dr.equipped) this._rb = true; if (dr.it.g >= 4) feed(`<span class="eqg${dr.it.g}">${G.eqName(dr.it)}</span>${dr.equipped ? ' · 장착' : ''}`); }
             if (R.stone) feed(`장비 분해 +${R.stone}${ico('est')}`);
             { const L = 100 * C.STAGE_DISP; if (Math.floor(R.to / L) > Math.floor((R.from - 1) / L)) feed(`심화 ${Math.floor(R.to / L)} 지역 개방`); }
             addLog(`<b>빠른 진격</b> ${R.from}~${R.to}스테이지 클리어`); if (R.to >= R.from) bigPop('rush', '빠른 진격', `${R.from} → ${R.to}`, 1500);
+            if (slotUp) bigPop('gate', '동료 슬롯 개방', `원정대 ${C.partySlots(S.maxClear)}명`, 2200);
           }
           if (front && S.maxClear < C.STAGE_MAX) S.stage = S.maxClear + 1;
           else if (S.autoBoss !== false && stage < S.maxClear) S.stage = stage + 1;   // 물러나 있던 곳의 보스를 잡으면 한 단계 위로
@@ -354,7 +356,7 @@ function drawBossBar(cx, st, bc, dt, A) {
       cx.fillStyle = 'rgba(6,8,16,.85)'; rr(x0 - 1.5, ty - 1.5, w + 3, th + 3, 4); cx.fill(); cx.strokeStyle = low ? 'rgba(255,90,70,.9)' : 'rgba(255,255,255,.35)'; cx.lineWidth = 1; cx.stroke();
       cx.fillStyle = low ? `rgba(255,${80 + Math.round(50 * Math.sin(A * 10))},64,1)` : k < 0.5 ? '#ffc46b' : '#e9eefb'; rr(x0, ty, w * k, th, 2.5); cx.fill();
       { const P = st.params, D = P.stage;   // 빠른 진격 눈금(2026-11-24 사용자): 보스 등장 후 C.RUSH.sec 안에 잡으면 진격 — 그 시점 위치에 눈금, 아직 가능하면 눈금 오른쪽 막대를 금색으로
-        if (((P.mode === 'stage' && D > S.maxClear && S.autoBoss !== false && D >= C.RUSH.min && D < C.STAGE_MAX) || P.mode === 'tower') && C.RUSH.sec < en.at) {   // 탑은 매 층 빠른 돌파 가능
+        if (((P.mode === 'stage' && D > S.maxClear && S.autoBoss !== false && D < C.STAGE_MAX) || P.mode === 'tower') && C.RUSH.sec < en.at) {   // 탑은 매 층 빠른 돌파 가능
           const kr = 1 - C.RUSH.sec / en.at, xr = x0 + w * kr, on = bc.bossAt != null && st.t - bc.bossAt <= C.RUSH.sec && k > kr;
           if (on) { cx.fillStyle = '#ffd34f'; cx.fillRect(xr, ty, w * (k - kr), th); }
           cx.fillStyle = 'rgba(0,0,0,.85)'; cx.fillRect(Math.round(xr) - 2, ty - 4, 4, th + 8); cx.fillStyle = on ? '#ffd34f' : 'rgba(233,238,251,.5)'; cx.fillRect(Math.round(xr) - 1, ty - 3, 2, th + 6); } }
