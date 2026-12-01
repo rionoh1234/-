@@ -28,12 +28,13 @@ function renderHeroes(m) {
 function partyChanged() { save(); if (BC.st) BC.rebuild(true); }
 function openSlotPicker(slot) {
   const cur = S.party[slot];
-  const cands = Object.keys(S.heroes).map(Number).filter(id => !S.party.includes(id)).sort((a, b) => G.heroPower(S, b) - G.heroPower(S, a));
+  // 대표 자리도 다른 자리와 똑같이 바로 교체(2026-12-02 사용자 '리더도 즉시 교체하게 해 — 리더 교체 누르고 이전 리더를 원래 있던 캐릭이랑 교체하고 …'): 찬 자리에서는 출전 중인 다른 영웅도 고를 수 있고, 고르면 두 자리를 맞바꿈
+  const cands = Object.keys(S.heroes).map(Number).filter(id => id !== cur && (cur || !S.party.includes(id))).sort((a, b) => (S.party.includes(b) - S.party.includes(a)) || G.heroPower(S, b) - G.heroPower(S, a));
   modal(`<h2>${slot === 0 ? '대표' : slot + '번 동료'} ${cur ? '교체' : '편성'}</h2>
     ${cur && slot > 0 ? `<button class="btn s" id="slot-clear">현재 동료(${byId(cur).name}) 해제</button>` : ''}
-    <h3>편성 가능한 영웅</h3><div class="hgrid">${cands.map(id => heroCard(id, { noParty: true })).join('') || '<div class="muted">편성할 영웅이 없습니다</div>'}</div>`);
+    <h3>편성 가능한 영웅</h3><div class="hgrid">${cands.map(id => heroCard(id, S.party.includes(id) ? {} : { noParty: true })).join('') || '<div class="muted">편성할 영웅이 없습니다</div>'}</div>`);
   const sc = $('#slot-clear'); if (sc) sc.onclick = () => { S.party.splice(slot, 1); S.party = S.party.filter(Boolean); partyChanged(); closeModal(); render(); };
-  document.querySelectorAll('#modal .hcard').forEach(c => c.onclick = () => { const id = +c.dataset.id; if (cur) S.party[slot] = id; else { S.party = S.party.filter(Boolean); if (S.party.length < G.slots(S)) S.party.push(id); } partyChanged(); closeModal(); render(); });
+  document.querySelectorAll('#modal .hcard').forEach(c => c.onclick = () => { const id = +c.dataset.id; const j = S.party.indexOf(id); if (cur) { if (j >= 0) S.party[j] = cur; S.party[slot] = id; } else { S.party = S.party.filter(Boolean); if (S.party.length < G.slots(S)) S.party.push(id); } partyChanged(); closeModal(); render(); });
 }
 function openHero(id) {
   const ch = byId(id); const h = S.heroes[id]; const st = G.heroStats(S, id); const sks = G.unitOf(S, id).skills;
@@ -72,13 +73,13 @@ function openHero(id) {
   bindSrc($('#modal-box'), () => openHero(id));   // 승급석 숫자 → 획득처(닫으면 이 영웅으로 돌아옴)
   if ($('#exopen')) { $('#exopen').onclick = () => openExList(id); const ec = document.querySelector('.exslot .eqcard[data-exid]'); if (ec) ec.onclick = () => openExList(id); }
   if ($('#lbup')) $('#lbup').onclick = () => { if (G.limitBreak(S, id)) { const now = S.heroes[id].lb; toast(now > 5 ? (now === C.LB_MAX ? `초월 완성! ${ch.name}의 고유 스킬이 진각성했습니다` : `초월 ${now - 5}단계! 전 능력치 ×${C.TR_MULT}`) : `돌파 성공! 전 능력치 +${Math.round(C.LB_STEP * 100)}%`, now === C.LB_MAX ? 3200 : 1800); } re(); };
-  $('#setmain').onclick = () => { S.party = [id].concat(S.party.filter(x => x !== id)).slice(0, 5); partyChanged(); closeModal(); render(); toast(`${ch.name}이(가) 대표가 되었습니다`); };
+  $('#setmain').onclick = () => { S.party = S.party.filter(Boolean); const j = S.party.indexOf(id); if (j > 0) S.party[j] = S.party[0]; S.party[0] = id; partyChanged(); closeModal(); render(); toast(`${ch.name}이(가) 대표가 되었습니다`); };   // 출전 중이면 대표와 자리 맞바꿈, 아니면 대표 자리에 바로 들어감(2026-12-02 — 예전엔 맨 앞에 끼워 넣어 나머지가 한 칸씩 밀림)
   $('#pty').onclick = () => {
     if (inParty) { S.party = S.party.filter(x => x !== id); partyChanged(); closeModal(); render(); return; }
     if (G.slots(S) <= 1) { toast(`${5 * C.STAGE_DISP}스테이지 개방`); return; }
     S.party = S.party.filter(Boolean);
     if (S.party.length < G.slots(S)) { S.party.push(id); partyChanged(); closeModal(); render(); return; }
-    modal(`<h2>누구와 교체할까요?</h2><div class="hgrid" style="margin-top:8px">${S.party.slice(1).map(pid => heroCard(pid, { noParty: true })).join('')}</div>`);
+    modal(`<h2>누구와 교체할까요?</h2><div class="hgrid" style="margin-top:8px">${S.party.map(pid => heroCard(pid)).join('')}</div>`);
     document.querySelectorAll('#modal .hcard').forEach(c => c.onclick = () => { const i = S.party.indexOf(+c.dataset.id); S.party[i] = id; partyChanged(); closeModal(); render(); });
   };
 }
