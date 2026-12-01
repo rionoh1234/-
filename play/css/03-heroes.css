@@ -18,7 +18,9 @@
 .hcard.s3 { border-color: var(--goldline); }
 .hcard.s2 { border-color: var(--crysline); }
 .hcard.sel { outline: 2px solid var(--crys); outline-offset: -1px; }
-.hcard.unowned img { filter: brightness(0) opacity(.35); }
+.hcard.unowned img { filter: grayscale(1) opacity(.55); }   /* 2026-12-02 검은 그림자 → 회색 그림(사용자 '물음표로 뜨지 않고 회색으로 캐릭터가 나오게') */
+.illust.gray img { filter: grayscale(1) brightness(.8); }
+.dexc.no .dico { filter: grayscale(1) opacity(.55); }
 .hcard.unowned .port { background: var(--panel2); }
 .party { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .party .slot { position: relative; background: var(--panel2); border: 1px dashed var(--line2); border-radius: 12px; height: 82px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; font-size: 10px; color: var(--fg3); overflow: hidden; text-align: center; line-height: 1.3; }

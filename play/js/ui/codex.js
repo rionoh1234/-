@@ -11,7 +11,7 @@ function renderCodex(m) {
     const dex = S.eq.dex; const U = window.EQ_UNIQUES || [];
     const md = S.eq.mdex || {}; const dxb = G.eqDexBonus(S);
     const card = (u) => dex[u.id] ? `<div class="dexc g${md[u.id] ? 5 : u.g}"><b>${eqIco({ u: u.id }, 'dico')}${u.name}${md[u.id] ? ' <span class="mtag">신화</span>' : ''}</b>${(u.leg || []).map(([k, v]) => `<div class="lg">${C.eqOptTxt(k, md[u.id] ? v * C.mythMult(k) : v)}</div>`).join('')}${md[u.id] && Array.isArray(u.myth) ? `<div class="lg">${C.eqOptTxt(u.myth[0], u.myth[1])}</div>` : ''}<div class="k">${C.EQ_GRADES[u.g]} ${C.EQ_PART[u.p].kr}${u.k.length ? ' · ' + u.k.map(k => C.EQ_OPTS[k].kr).join(' · ') : ''}</div></div>`
-      : `<div class="dexc no"><b>???</b><div class="k">${C.EQ_GRADES[u.g]} ${C.EQ_PART[u.p].kr}</div></div>`;
+      : `<div class="dexc no"><b>${eqIco({ u: u.id }, 'dico')}${u.name}</b>${(u.leg || []).map(([k, v]) => `<div class="lg">${C.eqOptTxt(k, v)}</div>`).join('')}<div class="k">${C.EQ_GRADES[u.g]} ${C.EQ_PART[u.p].kr}${u.k.length ? ' · ' + u.k.map(k => C.EQ_OPTS[k].kr).join(' · ') : ''}</div></div>`;   // 못 얻은 장비도 이름·효과를 보여 줌(회색) — 2026-12-02 사용자 '물음표로 뜨지 않고 회색으로'
     m.innerHTML = head.replace(`<span class="muted num">${G.dexIds(S).length}/${CHARS.length}</span>`, `<span class="muted num">${Object.keys(dex).length}/${U.length}</span>`) + `<div class="dexsum num">레전드 ${dxb.nl}/${U.filter(u => u.g === 4).length} · 신화 ${dxb.nm}/${U.filter(u => u.myth).length} · 원정대 공격력·체력 <b>+${Math.round(dxb.v * 100)}%</b></div>` + C.EQ_PARTS.map(p => `<h3>${C.EQ_PART[p].kr}</h3><div class="dexgrid">${U.filter(u => u.p === p).sort((a, b) => a.g - b.g || a.id - b.id).map(card).join('')}</div>`).join('');
     m.querySelectorAll('.chip[data-view]').forEach(b => b.onclick = () => { codexF.view = b.dataset.view; codexF.focus = null; render(); });
     return;
@@ -20,7 +20,7 @@ function renderCodex(m) {
     const card = (t) => { const have = G.setHave(S, t), on = have === t.members.length;
         return `<div class="setcard ${on ? 'on' : ''} ${t.five ? 'five' : ''} ${codexF.focus === t.id ? 'focus' : ''}" id="set-${t.id}"><div class="row" style="justify-content:space-between"><b>${t.five ? '<span class="lbtag" style="margin-right:6px;vertical-align:2px">5인</span>' : ''}${t.name}</b><span class="num ${on ? 'ok' : ''}">${on ? '완성' : `${have}/${t.members.length}`}</span></div>
           <div class="seteff">${C.bondText(C.bondEff(t.eff))}</div><div class="tiny" style="margin:-4px 0 6px">${t.story || ''}</div>
-          <div class="setmem">${t.members.map(id => { const c = byId(id), has = !!S.heroes[id], seen = has || S.seen[id]; return `<div class="sm ${seen ? 'has' : ''}" data-id="${id}"><img src="${imgOf(id)}" alt="" style="${seen ? '' : 'filter:brightness(0) opacity(.35)'}"><span>${seen ? c.name.split(' ').slice(-1)[0] : '???'}</span><i class="stars s${c.star}">${starStr(c.star)}</i></div>`; }).join('')}</div></div>`; };
+          <div class="setmem">${t.members.map(id => { const c = byId(id), has = !!S.heroes[id], seen = has || S.seen[id]; return `<div class="sm ${seen ? 'has' : ''}" data-id="${id}"><img src="${imgOf(id)}" alt="" style="${seen ? '' : 'filter:grayscale(1) opacity(.55)'}"><span>${c.name.split(' ').slice(-1)[0]}</span><i class="stars s${c.star}">${starStr(c.star)}</i></div>`; }).join('')}</div></div>`; };
     const ord = (l) => l.slice().sort((a, b) => (G.setActive(S, b) - G.setActive(S, a)) || (G.setHave(S, b) / b.members.length - G.setHave(S, a) / a.members.length));   // 완성 → 가까운 순
     m.innerHTML = head + `<div class="dexsum num">완성 ${act}/${sets.length}${act ? ' · ' + C.bondText(G.setBonus(S)) : ''}</div><h3>5인 인연</h3>${ord(sets.filter(t => t.five)).map(card).join('')}<h3>2~3인 인연</h3>${ord(sets.filter(t => !t.five)).map(card).join('')}`;
     m.querySelectorAll('.chip[data-view]').forEach(b => b.onclick = () => { codexF.view = b.dataset.view; codexF.focus = null; render(); });
@@ -41,12 +41,13 @@ function renderCodex(m) {
 }
 function codexCard(c) {
   const seen = S.heroes[c.id] || S.seen[c.id];
-  return `<div class="hcard s${c.star} e-${c.elem} ${seen ? '' : 'unowned'}" data-id="${c.id}"><div class="port"><img src="${imgOf(c.id)}" alt="" loading="lazy">${stars(c.star)}${S.heroes[c.id] ? lbTag(S.heroes[c.id].lb) : ''}</div><div class="meta"><div class="nm">${seen ? c.name : '???'}</div><div class="lv">${elemDot(c.elem)}${C.ROLE_KR[c.role]} · ${C.ELEM_NAME[c.elem]}</div></div></div>`;
+  return `<div class="hcard s${c.star} e-${c.elem} ${seen ? '' : 'unowned'}" data-id="${c.id}"><div class="port"><img src="${imgOf(c.id)}" alt="" loading="lazy">${stars(c.star)}${S.heroes[c.id] ? lbTag(S.heroes[c.id].lb) : ''}</div><div class="meta"><div class="nm">${c.name}</div><div class="lv">${elemDot(c.elem)}${C.ROLE_KR[c.role]} · ${C.ELEM_NAME[c.elem]}</div></div></div>`;
 }
 function openCodexInfo(id) {
   const c = byId(id); const sks = C.skillsOf(c);
-  modal(`${S.seen[id] ? illustBlock(id) : ''}<div class="detail ${S.seen[id] && illOf(id) ? 'compact' : ''}"><img src="${imgOf(id)}" alt="" style="${S.seen[id] ? '' : 'filter:brightness(0) opacity(.35)'}"><div class="info"><div class="hd"><div>${stars(c.star)}<div class="name">${S.seen[id] ? c.name : '???'}</div></div></div><div class="tags"><span class="role">${elemDot(c.elem)}${C.ELEM_NAME[c.elem]} · ${C.ROLE_KR[c.role]}</span><span class="role">미보유</span></div></div></div>
-    ${sks.map(sk => skillCard(sk, '', 0)).join('')}${setChips(id)}${S.seen[id] && sigOf(id) ? `<div class="lore">${sigOf(id).intro}</div>` : ''}
+  const seen = !!(S.seen[id] || S.heroes[id]);   // 못 얻은 영웅: 물음표·검은 그림자 대신 회색 그림 + 이름 + 스킬 정보(2026-12-02 사용자 '도감을 누르면 물음표로 뜨지 않고 회색으로 캐릭터가 나오게. 그리고 누르면 스킬 정보까지 알 수 있도록')
+  modal(`${illustBlock(id).replace('class="illust ', seen ? 'class="illust ' : 'class="illust gray ')}<div class="detail ${illOf(id) ? 'compact' : ''}"><img src="${imgOf(id)}" alt="" style="${seen ? '' : 'filter:grayscale(1) opacity(.6)'}"><div class="info"><div class="hd"><div>${stars(c.star)}<div class="name">${c.name}</div></div></div><div class="tags"><span class="role">${elemDot(c.elem)}${C.ELEM_NAME[c.elem]} · ${C.ROLE_KR[c.role]}</span><span class="role">미보유</span></div></div></div>
+    <div style="position:relative;z-index:3;margin-top:8px">${sks.map(sk => skillCard(sk, '', 0)).join('')}</div>${setChips(id)}${sigOf(id) ? `<div class="lore">${sigOf(id).intro}</div>` : ''}
     `);
   bindIllust($('#modal-box')); document.querySelectorAll('#modal .setchip').forEach(b => b.onclick = () => { closeModal(); codexF.view = 'sets'; codexF.focus = b.dataset.set; setTab('codex'); });
 }
