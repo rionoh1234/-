@@ -94,7 +94,7 @@ function afterFuse(r) {
   if (r.fail) { modal(`<h2>조합 실패</h2><div style="display:flex;justify-content:center">${heroCard(r.id, { noParty: true })}</div>`); render(); return; }
   if (ch.star === 3) { render(); renderTop(); summonFx([{ id: r.id, star: 3, isNew: r.isNew }]); return; }   // ★3 조합은 소환과 같은 연출(시즌 3: 인장을 쓰는 드문 사건)
   if (r.isNew && illOf(r.id)) { render(); reveal(r.id); return; }
-  modal(`<h2>조합 결과</h2><div style="display:flex;justify-content:center">${heroCard(r.id, { isNew: r.isNew, noParty: true })}</div><div style="text-align:center;margin-top:8px" class="muted">${ch.name} ${r.isNew ? '새 영웅 획득!' : (ch.star >= C.LB_STAR_MIN ? '중복 → 조각 +' + C.DUPE_SHARDS[ch.star] : '×' + ((S.heroes[r.id].n || 0) + 1))}</div>`);
+  modal(`<h2>조합 결과</h2><div style="display:flex;justify-content:center">${heroCard(r.id, { isNew: r.isNew, noParty: true })}</div><div style="text-align:center;margin-top:8px" class="muted">${ch.name} ${r.isNew ? '새 영웅 획득!' : (ch.star >= C.LB_STAR_MIN ? '중복 → 조각 +' + C.DUPE_SHARDS[ch.star] : (S.heroes[r.id].n > 0 ? '×' + (S.heroes[r.id].n + 1) : ''))}</div>`);
   render();
 }
 function renderMythLb(m) {

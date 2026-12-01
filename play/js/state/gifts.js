@@ -8,6 +8,9 @@
     // 2026-10-25: 염룡의 비늘 갑주가 옛 캐시 때문에 안 나오던 동안 대신 쌓인 속성 갑옷 레전드 2개씩(빛·질풍·서리·어둠, 장착·잠금 제외 점수 낮은 것부터) → 같은 수의 염룡의 비늘 갑주 레전드로 교환
     { id: '20261030_idle_bug', acct: 'knight082', name: '오프라인 보상 누락 보상 (10시간)', gold: 151000000, crystal: 1670 },   // 2026-10-30: 부팅 순서 버그로 받지 못한 10시간분(109스테이지 기준)
     { id: '20261025_fire_arm_swap', acct: 'knight082', name: '염룡의 비늘 갑주 교환', swap: { remove: [[17, 2], [19, 2], [32, 2], [20, 2]], add: 34 } },
+    // 2026-12-02: 조합 재료로 다 쓴 ★1을 다시 뽑으면 NEW 취급이라 지정 소환 게이지 +3이 안 들어오던 분(state/core.js addHero에서 고침). 기록이 없어 역산 — knight08217 약 56~74번(168~222), knight082 0~7번(0~21) → 사용자 '중간값'
+    { id: '20261202_pity_reacq', acct: 'knight08217', name: '지정 소환 게이지 누락 보상', pity: 195 },
+    { id: '20261202_pity_reacq_b', acct: 'knight082', name: '지정 소환 게이지 누락 보상', pity: 9 },
   ];
   G.applyGifts = function (s, acctId) {
     s.gifts = s.gifts || {}; const got = [];
@@ -19,6 +22,7 @@
         for (const [u, k] of gf.swap.remove) { const cand = eq.items.filter(x => x.u === u && x.g === 4 && !x.lk && !G.eqIsOn(s, x)).sort((a, b) => G.eqScore(s, a) - G.eqScore(s, b)).slice(0, k);
           eq.items = eq.items.filter(x => !cand.includes(x)); n += cand.length; if (cand.length) r.removed.push([G.eqUnique(u).name, cand.length]); }
         r.items = []; for (let i = 0; i < n; i++) { const it = G.eqMakeU(s, gf.swap.add, Math.random); eq.items.push(it); r.items.push(it); } }
+      if (gf.pity) s.pity = (s.pity || 0) + gf.pity;   // 지정 소환 게이지
       if (gf.crystal) s.crystal += gf.crystal;
       if (gf.gold) s.gold += gf.gold;
       got.push(r);

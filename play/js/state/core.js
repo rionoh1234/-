@@ -30,10 +30,13 @@
   G.ushTotal = function (s) { const u = G.ensureUsh(s); return C.ELEMS.reduce((a, e) => a + (u[e] || 0), 0); };
   G.giveUsh = function (s, r) { const u = G.ensureUsh(s); for (const e of C.ELEMS) if (r['u_' + e]) u[e] += r['u_' + e]; };
   // ★1·★2 중복은 여분(heroes[id].n)으로 쌓여 조합 재료가 됨(2026-11-29 사용자 '로나를 또 뽑았는데 … 무의미하게 사라져 버리네, 불합리' — 예전엔 지정 소환 게이지만 올리고 사라짐). 게이지 가산(C.DUPE_PITY)은 그대로 둠. ★3 중복은 전과 같이 조각
+  // 조합 재료로 다 써서 지금 없는 영웅을 다시 얻은 경우(2026-12-02 사용자 '조합으로 ★1 사용했다고 NEW 뜨면서 천장 마일리지 안 준 거 아녀?' — 맞음: 새 영웅 취급이라 게이지 가산이 없었음): 얻은 적이 있으면(s.seen) 새 영웅이 아니므로 중복과 같은 게이지 가산을 주고 false를 돌려줌. true(= NEW)는 생애 첫 획득뿐
   G.addHero = function (s, id) {
+    const was = !!(s.seen && s.seen[id]);
     s.seen[id] = 1;
     if (s.heroes[id]) { const st = byId(id).star; if (st >= C.LB_STAR_MIN) s.heroes[id].shards += C.DUPE_SHARDS[st]; else { s.heroes[id].n = (s.heroes[id].n || 0) + 1; G.ensureUsh(s)[byId(id).elem] += (C.DUPE_USHARD[st] || 0); s.pity = (s.pity || 0) + ((C.DUPE_PITY && C.DUPE_PITY[st]) || 0); } return false; }
     s.heroes[id] = { lb: 0, shards: 0, slv: 1 };
+    if (was) { const st = byId(id).star; if (st < C.LB_STAR_MIN) { G.ensureUsh(s)[byId(id).elem] += (C.DUPE_USHARD[st] || 0); s.pity = (s.pity || 0) + ((C.DUPE_PITY && C.DUPE_PITY[st]) || 0); } return false; }
     return true;
   };
   G.dexIds = function (s) { const o = {}; for (const id in (s.seen || {})) o[id] = 1; for (const id in s.heroes) o[id] = 1; return Object.keys(o).map(Number).filter(id => byId(id)); };
