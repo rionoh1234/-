@@ -54,10 +54,12 @@ function doPull(n, elem) {
   const s3 = r.filter(x => x.star === 3).sort((a, b) => b.isNew - a.isNew); const pop = () => pullPop(r, n, elem); if (s3.length) summonFx(s3, pop); else pop();
 }
 // 소환 결과 창(2026-11-17, 사용자 '10회 소환을 눌러도 화면에 변화가 없다 — 결과가 픽업 아래에 나와서'): ★3 연출이 끝나면 결과를 창으로 띄움. 같은 소환을 바로 다시 할 수 있음
+// 결과 카드의 여분 수(×n): 그 소환 시점의 보유 수. 새로 얻은 카드(NEW)에는 안 붙임 — 예전엔 같은 10회 안에서 뒤에 또 나오면 첫 장(NEW)에도 ×2가 떠서 '+3'이 붙는 카드와 헷갈렸음(2026-12-02 사용자 '어떤 애는 +3이고 어떤 애는 왜 0임?')
+function pullCnt(r) { return r.map((x, i) => { if (x.isNew || x.star >= C.LB_STAR_MIN || !S.heroes[x.id]) return ''; const k = 1 + (S.heroes[x.id].n || 0) - r.slice(i + 1).filter(y => y.id === x.id).length; return k >= 2 ? '×' + k : ''; }); }
 function pullPop(r, n, elem) {
   const cost = (elem ? C.GACHA_COST_ELEM : C.GACHA_COST) * n, best = Math.max(...r.map(x => x.star));
   modal(`<h2><span class="eyebrow">${elem ? C.ELEM_NAME[elem] + ' 소환' : '별무리 소환'} · ${n}회</span>소환 결과</h2>
-    <div class="gpop ${best === 3 ? 'b3' : best === 2 ? 'b2' : ''}">${r.map((x, i) => { const dp = !x.isNew && x.star < 3 && C.DUPE_PITY ? C.DUPE_PITY[x.star] : 0; return `<div class="gpw" style="animation-delay:${i * 70}ms">${heroCard(x.id, { isNew: x.isNew, noParty: true })}${dp ? `<i class="gdp">+${dp}</i>` : ''}</div>`; }).join('')}</div>
+    <div class="gpop ${best === 3 ? 'b3' : best === 2 ? 'b2' : ''}">${(() => { const cn = pullCnt(r); return r.map((x, i) => { const dp = !x.isNew && x.star < 3 && C.DUPE_PITY ? C.DUPE_PITY[x.star] : 0; return `<div class="gpw" style="animation-delay:${i * 70}ms">${heroCard(x.id, { isNew: x.isNew, noParty: true, cnt: cn[i] })}${dp ? `<i class="gdp">+${dp}</i>` : ''}</div>`; }).join(''); })()}</div>
     <div class="gpopb"><button class="btn" id="gp-close">닫기</button><button class="btn p" id="gp-again" ${S.crystal < cost ? 'disabled' : ''}>${n}회 더<span class="cost">${ico('crys')}${cost.toLocaleString()}</span></button></div>`);
   document.querySelectorAll('#modal .gpop .hcard').forEach(c => c.onclick = () => openHero(+c.dataset.id));
   $('#gp-close').onclick = closeModal; $('#gp-again').onclick = () => { closeModal(); doPull(n, elem); };
@@ -88,6 +90,6 @@ function reveal(id) {
   bindIllust($('#modal-box')); $('#rv-ok').onclick = () => openHero(id);
 }
 function showPull(r) {
-  $('#gres').innerHTML = `<div class="card" style="margin-bottom:10px;padding-top:8px"><h3 style="margin:0 0 6px">소환 결과</h3><div class="gacha-res" style="margin-top:0">${r.map((x, i) => heroCard(x.id, { isNew: x.isNew, noParty: true }).replace('class="hcard', `style="animation-delay:${i * 90}ms" class="hcard`)).join('')}</div></div>`;
+  $('#gres').innerHTML = `<div class="card" style="margin-bottom:10px;padding-top:8px"><h3 style="margin:0 0 6px">소환 결과</h3><div class="gacha-res" style="margin-top:0">${(() => { const cn = pullCnt(r); return r.map((x, i) => heroCard(x.id, { isNew: x.isNew, noParty: true, cnt: cn[i] }).replace('class="hcard', `style="animation-delay:${i * 90}ms" class="hcard`)).join(''); })()}</div></div>`;
   document.querySelectorAll('#gres .hcard').forEach(c => c.onclick = () => openHero(+c.dataset.id));
 }
