@@ -15,7 +15,7 @@
     if (s._dup) return []; s._dup = 1; if (!C.DUPE_PITY) return [];
     let extra = (s.pity || 0) - (s.pulls || 0); while (extra < 0) extra += C.PITY;
     const own = Object.keys(s.heroes).map(Number); const had = own.reduce((a, id) => a + (s.heroes[id].n || 0), 0); if (had || extra <= 0) return [];
-    const p1 = C.DUPE_PITY[1] || 0, p2 = C.DUPE_PITY[2] || 0; let d1, d2;
+    const p1 = 3, p2 = 1; let d1, d2;   // 사라졌던 그 시절의 가산값(★1 +3·★2 +1) — C.DUPE_PITY는 2026-12-02에 ★1 +2로 바뀌었으므로 여기선 쓰지 않음
     if (!(s.stats && s.stats.fusions) && p1 > p2) { const D = Math.max(0, (s.pulls || 0) - (own.length - 1)); d1 = Math.max(0, Math.min(D, Math.round((extra - p2 * D) / (p1 - p2)))); d2 = Math.max(0, D - d1); }   // 조합을 안 했으면 정확: 중복 수 D = 소환 수 − 새로 얻은 수
     else { d1 = p1 ? Math.floor(extra / p1) : 0; d2 = 0; }
     const out = {}; const give = (star, n) => { const by = C.ELEMS.map(e => own.filter(id => byId(id).star === star && byId(id).elem === e).sort((a, b) => a - b)).filter(l => l.length); const ids = []; for (let k = 0; ids.length < n && by.length && k < 99; k++) for (const l of by) ids.push(l[k % l.length]); if (!ids.length) return; for (let i = 0; i < n; i++) { const id = ids[i % ids.length]; s.heroes[id].n = (s.heroes[id].n || 0) + 1; out[id] = (out[id] || 0) + 1; } };

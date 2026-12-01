@@ -26,7 +26,7 @@
   ].map(([a, b]) => [a * J3, b]);
   C.gachaLv = function (pulls) { let lv = 1; C.GACHA_SLV.forEach((t, i) => { if (pulls >= t) lv = i + 1; }); return lv; };
   C.gachaRate = function (pulls) { const [r3, r2] = C.GACHA_LV_RATE[C.gachaLv(pulls) - 1]; return { 3: r3, 2: r2, 1: Math.round((1 - r3 - r2) * 10000) / 10000 }; };
-  C.DUPE_PITY = { 1: T.dp1 != null ? +T.dp1 : 3, 2: T.dp2 != null ? +T.dp2 : 1 };   // 2026-11-17 ★1·★2 중복 → 지정 소환 게이지 추가(예전 승급석 1·3 — 승급석은 남아돌아 의미가 없었음, 사용자 'A안')
+  C.DUPE_PITY = { 1: T.dp1 != null ? +T.dp1 : 2, 2: T.dp2 != null ? +T.dp2 : 1 };   // ★1 3 → 2(2026-12-02 사용자 '+3 말고 +2로, ★2는 기존처럼 +1' — v0505에서 재료로 쓴 영웅을 다시 얻어도 가산하게 되며 확정 ★3가 소환 1000회당 5.0 → 8.0개로 빨라져서. +2면 6.0개·첫 확정 174회째)  //   // 2026-11-17 ★1·★2 중복 → 지정 소환 게이지 추가(예전 승급석 1·3 — 승급석은 남아돌아 의미가 없었음, 사용자 'A안')
   C.PITY = +(T.wn) || 400;   // 지정 소환 게이지(시즌 3): 소환 PITY회마다 지정한 ★3 확정(미보유면 획득, 보유면 조각). 지정 안 하면 무작위 ★3. 대박 ★3이 나와도 게이지는 유지
   C.OFFLINE_CAP_MIN = 24 * 60;   // 오프라인 보상 상한 24시간
   C.OFFLINE_EFF = 1.0;           // 배속 ×3 접속 플레이(분당 3판) 기준 100%
