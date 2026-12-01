@@ -294,7 +294,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
       case 'roar': { const fs = foesInRange(st, u, 110); if (!fs.length) return false; fx(st, { type: 'ring', x: u.x, y: u.y - 10, r: 110, ttl: 0.5, elem: 'fire' }); for (const f of fs) hit(st, u, f, sk.mult * (u.roarM || 1), true); break; }
       // ---------- ★3 고유 스킬 ----------
       case 'chain': { if (!tgt) return false; const foes = alive(isHero ? st.mobs : st.heroes); let cur = tgt; const seen = new Set(); const pts = [{ x: u.x, y: u.y - 18 }];
-        for (let i = 0; i < sk.n && cur; i++) { seen.add(cur); pts.push({ x: cur.x, y: cur.y - 14 }); hit(st, u, cur, sk.mult * (1 - i * 0.08), true); cur = nearest(cur, foes.filter(f => !seen.has(f) && !f.dead && dist(f, cur) < 120)); }
+        for (let i = 0; i < sk.n && cur; i++) { seen.add(cur); pts.push({ x: cur.x, y: cur.y - 14 }); hit(st, u, cur, sk.mult * (1 - i * 0.08), true); { const nx = nearest(cur, foes.filter(f => !seen.has(f) && !f.dead && dist(f, cur) < 120)); cur = nx || (cur.dead ? null : cur); } }   /* 튕길 적이 없으면 같은 적을 다시 때림(2026-12-02 사용자 '천뢰 연쇄 너무 후진 거 아닌가' — 보스 혼자면 1타뿐이라 보스전 라이나 피해의 1~2%였음 → 6%) */
         fx(st, { type: 'bolt', pts, ttl: 0.4, elem: u.elem }); break; }
       case 'meteor': { if (!tgt) return false; const cx = tgt.x, cy = tgt.y; const fs = alive(isHero ? st.mobs : st.heroes).filter(f => Math.hypot(f.x - cx, f.y - cy) <= sk.r); fx(st, { type: 'burst', x: cx, y: cy - 10, r: sk.r, ttl: 0.55, elem: u.elem });
         for (const f of fs) { hit(st, u, f, sk.mult, true); if (sk.burn) { f.b.burn = Math.max(f.b.burnT > 0 ? f.b.burn : 0, dotV(u, f, C.ELEM_DEB.burn, 'burn')); f.b.burnT = 3; tag(f, 'burnT'); f.b.burnTick = 0; } } break; }
