@@ -45,8 +45,8 @@ function codexCard(c) {
 }
 function openCodexInfo(id) {
   const c = byId(id); const sks = C.skillsOf(c);
-  const seen = !!(S.seen[id] || S.heroes[id]);   // 못 얻은 영웅: 물음표·검은 그림자 대신 회색 그림 + 이름 + 스킬 정보(2026-12-02 사용자 '도감을 누르면 물음표로 뜨지 않고 회색으로 캐릭터가 나오게. 그리고 누르면 스킬 정보까지 알 수 있도록')
-  modal(`${illustBlock(id).replace('class="illust ', seen ? 'class="illust ' : 'class="illust gray ')}<div class="detail ${illOf(id) ? 'compact' : ''}"><img src="${imgOf(id)}" alt="" style="${seen ? '' : 'filter:grayscale(1) opacity(.6)'}"><div class="info"><div class="hd"><div>${stars(c.star)}<div class="name">${c.name}</div></div></div><div class="tags"><span class="role">${elemDot(c.elem)}${C.ELEM_NAME[c.elem]} · ${C.ROLE_KR[c.role]}</span><span class="role">미보유</span></div></div></div>
+  const seen = !!(S.seen[id] || S.heroes[id]);   // 못 얻은 영웅: 물음표·검은 그림자 대신 회색 그림 + 이름 + 스킬 정보, 단 일러스트는 얻기 전까지 가림(같은 날 사용자 '일러스트는 가려') (2026-12-02 사용자 '도감을 누르면 물음표로 뜨지 않고 회색으로 캐릭터가 나오게. 그리고 누르면 스킬 정보까지 알 수 있도록')
+  modal(`${seen ? illustBlock(id) : ''}<div class="detail ${seen && illOf(id) ? 'compact' : ''}"><img src="${imgOf(id)}" alt="" style="${seen ? '' : 'filter:grayscale(1) opacity(.6)'}"><div class="info"><div class="hd"><div>${stars(c.star)}<div class="name">${c.name}</div></div></div><div class="tags"><span class="role">${elemDot(c.elem)}${C.ELEM_NAME[c.elem]} · ${C.ROLE_KR[c.role]}</span><span class="role">미보유</span></div></div></div>
     <div style="position:relative;z-index:3;margin-top:8px">${sks.map(sk => skillCard(sk, '', 0)).join('')}</div>${setChips(id)}${sigOf(id) ? `<div class="lore">${sigOf(id).intro}</div>` : ''}
     `);
   bindIllust($('#modal-box')); document.querySelectorAll('#modal .setchip').forEach(b => b.onclick = () => { closeModal(); codexF.view = 'sets'; codexF.focus = b.dataset.set; setTab('codex'); });
