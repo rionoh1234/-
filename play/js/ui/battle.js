@@ -516,13 +516,18 @@ function psetSame(p) {
   for (const h in p.ex || {}) if (G.exItem(S, p.ex[h]) && S.ex.on[h] !== p.ex[h]) return false;
   return true;
 }
+// 번호 프리셋 1·2·3(2026-12-02 사용자 '프리셋 1 2 3도 만들어 줘, 속성 프리셋 말고'): 속성과 무관한 자유 편성 3칸, S.npresets = { 1, 2, 3 }(내용·불러오기는 속성 프리셋과 같음). 속성 프리셋(S.epresets)은 속성 시련·허수아비·자동 선발이 쓰므로 그대로
+const PSET_N = ['1', '2', '3'];
 function renderPresets() {
-  const el = $('#presets'); if (!el) return; const P = S.epresets || (S.epresets = {});
-  el.innerHTML = C.ELEMS.map(e => { const p = P[e]; return `<button class="pset pe ${p ? 'has' : ''} ${!presetSave && p && psetSame(p) ? 'on' : ''}" style="--ec:${C.ELEM_COLOR[e]}" data-pset="${e}">${C.ELEM_NAME[e][0]}</button>`; }).join('') + `<button class="pset sv ${presetSave ? 'on' : ''}" id="pset-save">저장</button>`;
+  const el = $('#presets'); if (!el) return; const P = S.epresets || (S.epresets = {}), N = S.npresets || (S.npresets = {});
+  const of = (k) => PSET_N.includes(k) ? N : P, nmOf = (k) => PSET_N.includes(k) ? k + '번' : C.ELEM_NAME[k];
+  el.innerHTML = C.ELEMS.map(e => { const p = P[e]; return `<button class="pset pe ${p ? 'has' : ''} ${!presetSave && p && psetSame(p) ? 'on' : ''}" style="--ec:${C.ELEM_COLOR[e]}" data-pset="${e}">${C.ELEM_NAME[e][0]}</button>`; }).join('')
+    + PSET_N.map((k, i) => { const p = N[k]; return `<button class="pset pn ${i ? '' : 'first'} ${p ? 'has' : ''} ${!presetSave && p && psetSame(p) ? 'on' : ''}" data-pset="${k}">${k}</button>`; }).join('')
+    + `<button class="pset sv ${presetSave ? 'on' : ''}" id="pset-save">저장</button>`;
   el.classList.toggle('saving', presetSave);
-  el.querySelectorAll('[data-pset]').forEach(b => b.onclick = () => { const e = b.dataset.pset, nm = C.ELEM_NAME[e];
-    if (presetSave) { P[e] = psetSnap(); presetSave = false; save(); toast(`${nm} 편성 저장`); renderPresets(); return; }
-    const p = P[e]; if (!p) return; const ids = psetIds(p); if (!ids.length) return; if (psetSame(p)) return;
+  el.querySelectorAll('[data-pset]').forEach(b => b.onclick = () => { const e = b.dataset.pset, nm = nmOf(e), T = of(e);
+    if (presetSave) { T[e] = psetSnap(); presetSave = false; save(); toast(`${nm} 편성 저장`); renderPresets(); return; }
+    const p = T[e]; if (!p) return; const ids = psetIds(p); if (!ids.length) return; if (psetSame(p)) return;
     S.party = ids; for (const k in p.eq || {}) if (p.eq[k]) G.eqEquip(S, p.eq[k]); for (const h in p.ex || {}) G.exEquip(S, p.ex[h]);
     partyChanged(); renderBattleHead(); renderPresets(); toast(`${nm} 편성`); });
   $('#pset-save').onclick = () => { presetSave = !presetSave; renderPresets(); };
