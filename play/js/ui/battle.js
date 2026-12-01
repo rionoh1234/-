@@ -41,7 +41,8 @@ function footGap(im, key) {
 const BC = {
   ctx: { kind: 'stage' }, st: null, running: false, raf: null, last: 0, acc: 0, logs: [], retryAt: 0, cv: null, cx: null, dpr: 1, bossBanner: 0, deadRecent: [], _hudN: 0,
   pause() { this.running = false; if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; },
-  params() {
+  params() { const p = this.params0(); p.bossSkill = !!S.bossSkill; return p; },   // 설정 '스킬은 보스전에만'(field.js holdAll)
+  params0() {
     const slots = G.slots(S);
     if (this.ctx.kind === 'tower') return C.towerParams(this.ctx.floor, slots);
     if (this.ctx.kind === 'raid') return C.raidParams(S.raid.week || 0, S.maxClear);
