@@ -14,10 +14,11 @@
     // 2026-12-03: '하위 장비 분해'가 유니크(조합 재료)까지 분해하던 분(state/equip.js eqSalvageWorse에서 고침). 누적 획득 기록(eq.got)과 보유를 대조 — 바람가르개(무기) 1개. 옵션은 기록이 없어 새로 굴림
     { id: '20261203_salv_unique', acct: 'knight08217', name: '분해된 유니크 복구', eqU: [2] },
   ];
+  const GIFT_ALIAS = { knight08217: 'knight08217@gmail.com', knight082: 'knight082@naver.com' };   // 2026-12-03 아이디 → 이메일 전환(Claude 앱 밖). 예전 아이디로 적힌 보상도 새 이메일 계정에 지급
   G.applyGifts = function (s, acctId) {
     s.gifts = s.gifts || {}; const got = [];
     for (const gf of G.GIFTS) {
-      if (s.gifts[gf.id] || (gf.acct && gf.acct !== acctId)) continue;
+      if (s.gifts[gf.id] || (gf.acct && gf.acct !== acctId && (GIFT_ALIAS[gf.acct] || gf.acct) !== acctId)) continue;
       s.gifts[gf.id] = 1; const r = { gift: gf };
       if (gf.eq) { const eq = G.ensureEq(s); const [p, gr, u, o, lb] = gf.eq; const it = { id: eq.seq++, p, g: gr, b: 0, u, o: o.map(x => x.slice()) }; if (gr === 5) { it.mv = 2; if (lb) it.lb = lb; eq.mdex = eq.mdex || {}; eq.mdex[u] = 1; } eq.dex[u] = 1; eq.items.push(it); it.lk = 1; r.item = it; }
       if (gf.swap) { const eq = G.ensureEq(s); let n = 0; r.removed = [];

@@ -1,12 +1,12 @@
 // Firebase 저장소(2026-12-03, 사용자 'APK에서도 계정으로 이어 하기'): Claude 앱 밖(github.io·APK)에서 쓰는 클라우드. Claude 앱 안에서는 기존 window.claude db를 그대로 씀.
 // 게임 코드가 부르는 db.doc(경로).get/set/update 모양을 그대로 흉내 냄 → ui/core.js의 저장·주인 표시·기기 캐시 로직을 그대로 같이 씀.
 // 경로: accounts/{아이디} → users/{uid}, locks/{아이디} → users/{uid}/meta/lock, backup/season{n}_{아이디} → users/{uid}/backup/season{n}. 접근 규칙은 본인 uid 아래만 읽고 쓰기.
-// 로그인: 아이디 → 이메일 u{UTF-8 16진수}@starband.app(한글 아이디도 됨), 비밀번호 → pwHash(아이디, 비밀번호). 예전 계정 문서의 h가 곧 Firebase 비밀번호라 옮길 때 원래 비밀번호를 몰라도 됨.
-// 문서에 h(=Firebase 비밀번호)는 저장하지 않음.
+// 아이디 = 이메일(2026-12-03 사용자 '아이디를 이메일 형식으로, 복구는 이메일로'): Firebase 이메일/비밀번호 로그인을 그대로 씀. 비밀번호 찾기는 Firebase 재설정 메일(무료) — 메일의 링크에서 새 비밀번호를 정함.
 const FB_CONFIG = { apiKey: 'AIzaSyALhQjy7imgCKHzrcQgVDhHHcHRSUK7p3I', authDomain: 'starband-1bf07.firebaseapp.com', projectId: 'starband-1bf07', appId: '1:628852575503:web:bd77c59e9adf70e3b9c27a' };   // 웹 앱 starband-web(공개되어도 되는 값 — 보호는 접근 규칙이 함). null로 두면 이 기기에만 저장
 const FB_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const FB = { on: false, auth: null, fs: null };
-const fbEmail = (id) => 'u' + Array.from(new TextEncoder().encode(id)).map(b => b.toString(16).padStart(2, '0')).join('') + '@starband.app';
+const fbMail = (v) => String(v || '').trim().toLowerCase();
+const fbMailOk = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 const fbScript = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 async function fbConnect(ms) {
   if (!FB_CONFIG) return false;
@@ -14,7 +14,7 @@ async function fbConnect(ms) {
     const sdk = async () => { if (!window.firebase) { await fbScript(FB_SDK + 'firebase-app-compat.js'); await Promise.all([fbScript(FB_SDK + 'firebase-auth-compat.js'), fbScript(FB_SDK + 'firebase-firestore-compat.js')]); } return true; };
     if (!await withTimeout(sdk(), ms || 4000)) return false;
     if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
-    FB.auth = firebase.auth(); FB.fs = firebase.firestore();
+    FB.auth = firebase.auth(); FB.fs = firebase.firestore(); FB.auth.languageCode = 'ko';   // 재설정 메일을 한국어로
     await withTimeout(new Promise(r => { const off = FB.auth.onAuthStateChanged(() => { off(); r(true); }); }), 5000);   // 이 기기에 남은 로그인 복원을 기다림
     FB.on = true; CLOUD.db = fbDb; return true;
   } catch (e) { CLOUD.err = 'fb-load'; return false; }
@@ -30,78 +30,66 @@ const fbDb = { doc(p) {
 } };
 function fbErr(e) {
   const c = (e && e.code) || '';
-  if (/invalid-credential|invalid-login-credentials|wrong-password|user-not-found|invalid-email/.test(c)) return '아이디 또는 비밀번호가 다릅니다';
-  if (c === 'auth/email-already-in-use') return '이미 있는 아이디입니다';
+  if (/invalid-credential|invalid-login-credentials|wrong-password|user-not-found/.test(c)) return '이메일 또는 비밀번호가 다릅니다';
+  if (c === 'auth/invalid-email') return '이메일 형식이 아닙니다';
+  if (c === 'auth/weak-password') return '비밀번호는 6자 이상';
+  if (c === 'auth/email-already-in-use') return '이미 가입된 이메일입니다';
   if (c === 'auth/network-request-failed') return '연결이 느립니다. 다시 시도하세요';
   if (c === 'auth/too-many-requests') return '시도가 너무 많습니다. 잠시 뒤 다시 하세요';
   return '실패 (' + (c || 'error') + ')';
 }
-async function fbLogin(id, pw) {   // → { h, d } 또는 { err }
-  const h = await pwHash(id, pw);
-  try { await FB.auth.signInWithEmailAndPassword(fbEmail(id), h); } catch (e) { return { err: fbErr(e) }; }
+// 예전 아이디 계정(v0508~0509: 로그인 이메일 u{hex}@starband.app, 비밀번호 pwHash) → 이메일 전환. 이메일 열거 보호 때문에 바로 못 바꾸고 새 주소로 간 확인 메일의 링크를 눌러야 바뀜(verifyBeforeUpdateEmail)
+const fbLegacyMail = (id) => 'u' + Array.from(new TextEncoder().encode(id)).map(b => b.toString(16).padStart(2, '0')).join('') + '@starband.app';
+const fbIsMe = (id) => { const u = FB.auth.currentUser; return !!u && (u.email === id || u.email === fbLegacyMail(id)); };
+async function fbLegacyLogin(id, pw) {   // → { d, legacy, id } 또는 { err }
+  const mail = fbLegacyMail(id);
+  try { await FB.auth.signInWithEmailAndPassword(mail, await pwHash(id, pw)); }
+  catch (e) { try { await FB.auth.signInWithEmailAndPassword(mail, pw); } catch (e2) { return { err: '아이디 또는 비밀번호가 다릅니다' }; } }   // 전환 도중(비밀번호만 바뀌고 메일 링크는 아직)
   const sn = await withTimeout(fbDb.doc('accounts/' + id).get(), 8000); if (!sn) return { err: '연결이 느립니다. 다시 시도하세요' };
-  return { h, d: sn.exists ? sn.data() : null };
+  return { d: sn.exists ? sn.data() : null, legacy: true, id };
 }
-async function fbCreate(id, pw, st) {   // → { h } 또는 { err }
-  const h = await pwHash(id, pw);
-  try { await FB.auth.createUserWithEmailAndPassword(fbEmail(id), h); } catch (e) { return { err: fbErr(e) }; }
-  try { await fbDb.doc('accounts/' + id).set({ id, json: G.serialize(st), lastTs: st.lastTs, v: st.v || 3, created: Date.now() }); } catch (e) { }   // 실패해도 다음 저장(merge)이 문서를 만듦
-  return { h };
+function fbUpgradeScreen(m, pw, next) {
+  m.innerHTML = `<div class="login"><div class="lt">이메일로 전환</div><div class="lg-msg">이제 아이디 대신 이메일로 로그인합니다. 쓸 이메일을 입력하면 확인 메일이 가고, 메일의 링크를 누르면 전환이 끝납니다.</div>
+    <input id="up-mail" type="email" placeholder="이메일" autocomplete="email" maxlength="80">${pw.length < 6 ? '<input id="up-pw" type="password" placeholder="새 비밀번호 (6자 이상)" autocomplete="new-password" maxlength="40">' : ''}
+    <button class="btn p" id="up-go">확인 메일 보내기</button><button class="btn" id="up-later">나중에</button><div class="lg-msg" id="up-msg"></div></div>`;
+  const msg = (t) => { $('#up-msg').textContent = t; };
+  $('#up-later').onclick = next;
+  $('#up-go').onclick = async () => {
+    const mail = fbMail($('#up-mail').value), np = $('#up-pw') ? $('#up-pw').value : pw;
+    if (!fbMailOk(mail)) return msg('이메일 형식이 아닙니다'); if (np.length < 6) return msg('비밀번호는 6자 이상');
+    $('#up-go').disabled = true; msg('');
+    try { await FB.auth.currentUser.updatePassword(np); await FB.auth.currentUser.verifyBeforeUpdateEmail(mail);   // 비밀번호를 그대로(해시 없이) 쓰는 이메일 방식으로 맞춤
+      m.innerHTML = `<div class="login"><div class="lt">메일을 보냈습니다</div><div class="lg-msg">메일함(스팸함 포함)에서 링크를 누르면 전환이 끝납니다. 그다음부터는 그 이메일과 비밀번호로 로그인하세요.</div><button class="btn p" id="up-ok">게임 시작</button></div>`; $('#up-ok').onclick = next; }
+    catch (e) { msg(fbErr(e)); $('#up-go').disabled = false; }
+  };
 }
-// ---------- 비밀번호 찾기(2026-12-03, 사용자 '비번찾기할 수 있는 것도'): 복구 코드 ----------
-// 무료 요금제·서버 없이: recovery/{sha256(rc:아이디:코드)} 문서에 h(=Firebase 비밀번호)를 코드로 암호화(AES-GCM)해 둠. 문서 위치는 코드를 아는 사람만 알 수 있고 목록 읽기는 규칙으로 막음.
-// 찾기: 아이디+코드 → 문서를 읽어 h를 풂 → 그 h로 로그인 → 새 비밀번호로 바꿈 → 새 코드 발급(예전 코드는 지움). 이메일 재설정은 쓰지 않음(로그인 이메일이 가짜 주소라 메일을 받을 수 없음).
-const RC_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·O·I 뺀 32자 → 12자리 = 60비트
-const rcSha = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
-const rcHex = (u) => Array.from(u).map(b => b.toString(16).padStart(2, '0')).join('');
-const rcUnhex = (s) => new Uint8Array(String(s).match(/../g).map(x => parseInt(x, 16)));
-const rcKey = async (id, code) => crypto.subtle.importKey('raw', await rcSha('rk:' + id + ':' + code), 'AES-GCM', false, ['encrypt', 'decrypt']);
-const rcDocId = async (id, code) => rcHex(await rcSha('rc:' + id + ':' + code));
-async function fbMakeRecovery(id, h) {   // 로그인 상태에서 새 코드를 만들고 예전 코드는 지움 → 보여 줄 코드 'XXXX-XXXX-XXXX'
-  const u = FB.auth.currentUser; if (!u) throw new Error('no-user');
-  const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => RC_ABC[b & 31]).join('');
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await rcKey(id, code), new TextEncoder().encode(h)));
-  const rid = await rcDocId(id, code);
-  await FB.fs.doc('recovery/' + rid).set({ uid: u.uid, iv: rcHex(iv), ct: rcHex(ct), t: Date.now() });
-  const me = FB.fs.doc('users/' + u.uid), old = (await me.get()).data();
-  if (old && old.rc && old.rc !== rid) { try { await FB.fs.doc('recovery/' + old.rc).delete(); } catch (e) { } }
-  await me.set({ rc: rid }, { merge: true });
-  return code.match(/.{4}/g).join('-');
+async function fbLogin(email, pw) {   // → { d } 또는 { err }. '@' 없는 입력은 예전 아이디 계정
+  if (!email.includes('@')) return fbLegacyLogin(idKey(email), pw);
+  try { await FB.auth.signInWithEmailAndPassword(email, pw); } catch (e) { return { err: fbErr(e) }; }
+  const sn = await withTimeout(fbDb.doc('accounts/' + email).get(), 8000); if (!sn) return { err: '연결이 느립니다. 다시 시도하세요' };
+  return { d: sn.exists ? sn.data() : null };
 }
-async function fbRecover(id, code, newPw) {   // → { h, d, code } 또는 { err }
-  code = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (code.length !== 12) return { err: '복구 코드 12자리를 확인하세요' };
-  const bad = { err: '아이디 또는 복구 코드가 다릅니다' };
-  let sn; try { sn = await withTimeout(FB.fs.doc('recovery/' + await rcDocId(id, code)).get(), 8000); } catch (e) { return bad; }
-  if (!sn) return { err: '연결이 느립니다. 다시 시도하세요' }; if (!sn.exists) return bad;
-  let oldH; try { const d = sn.data(); oldH = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rcUnhex(d.iv) }, await rcKey(id, code), rcUnhex(d.ct))); } catch (e) { return bad; }
-  try { await FB.auth.signInWithEmailAndPassword(fbEmail(id), oldH); } catch (e) { return { err: fbErr(e) }; }
-  const h = await pwHash(id, newPw);
-  try { await FB.auth.currentUser.updatePassword(h); } catch (e) { return { err: fbErr(e) }; }
-  let code2 = null; try { code2 = await fbMakeRecovery(id, h); } catch (e) { }
-  const me = await withTimeout(fbDb.doc('accounts/' + id).get(), 8000);
-  return { h, d: me && me.exists ? me.data() : null, code: code2 };
+async function fbCreate(email, pw, st) {   // → {} 또는 { err }
+  try { await FB.auth.createUserWithEmailAndPassword(email, pw); } catch (e) { return { err: fbErr(e) }; }
+  try { await fbDb.doc('accounts/' + email).set({ id: email, json: G.serialize(st), lastTs: st.lastTs, v: st.v || 3, created: Date.now() }); } catch (e) { }   // 실패해도 다음 저장(merge)이 문서를 만듦
+  return {};
 }
-const rcHtml = (code) => `<div style="font-size:24px;font-weight:800;letter-spacing:2px;text-align:center;margin:10px 0;user-select:all">${code}</div><div class="tiny" style="line-height:1.5">비밀번호를 잊었을 때 로그인 화면의 '비밀번호 찾기'에서 이 코드로 새 비밀번호를 정합니다. 사진을 찍거나 적어 두세요. 이 코드를 아는 사람은 계정을 가져갈 수 있으니 남에게 알려 주지 마세요. 새로 만들면 예전 코드는 쓸 수 없습니다.</div>`;
-function rcShow(m, code, next) { m.innerHTML = `<div class="login"><div class="lt">복구 코드</div>${rcHtml(code)}<button class="btn p" id="rc-ok">적어 뒀어요</button></div>`; $('#rc-ok').onclick = next; }
-function fbFindScreen(m, done) {
+function fbFindScreen(m) {   // 비밀번호 찾기: 재설정 메일 보내기(가입 여부는 알려 주지 않음 — Firebase 이메일 열거 보호)
   m.innerHTML = `<div class="login"><div class="lt">비밀번호 찾기</div>
-    <input id="rc-id" placeholder="아이디" autocomplete="username" maxlength="20"><input id="rc-code" placeholder="복구 코드 (XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" maxlength="20"><input id="rc-pw" type="password" placeholder="새 비밀번호" autocomplete="new-password" maxlength="40">
-    <button class="btn p" id="rc-go">비밀번호 바꾸고 로그인</button><button class="btn" id="rc-back">돌아가기</button><div class="lg-msg" id="rc-msg">복구 코드가 없으면 운영자에게 문의하세요</div></div>`;
+    <input id="rc-mail" type="email" placeholder="가입한 이메일" autocomplete="email" maxlength="80">
+    <button class="btn p" id="rc-go">재설정 메일 보내기</button><button class="btn" id="rc-back">로그인으로</button><div class="lg-msg" id="rc-msg"></div></div>`;
   const msg = (t) => { $('#rc-msg').textContent = t; };
   $('#rc-back').onclick = () => location.reload();
   $('#rc-go').onclick = async () => {
-    const id = idKey($('#rc-id').value), pw = $('#rc-pw').value;
-    if (!id) return msg('아이디를 입력하세요'); if (pw.length < 4) return msg('새 비밀번호는 4자 이상');
+    const email = fbMail($('#rc-mail').value); if (!fbMailOk(email)) return msg('이메일 형식이 아닙니다');
     $('#rc-go').disabled = true; msg('');
-    const r = await fbRecover(id, $('#rc-code').value, pw);
-    if (r.err) { msg(r.err); $('#rc-go').disabled = false; return; }
-    const s = await openAccount(id, r.d), go = () => done(id, r.h, s);
-    if (r.code) rcShow(m, r.code, go); else go();
+    try { await FB.auth.sendPasswordResetEmail(email); msg('메일을 보냈습니다. 메일의 링크에서 새 비밀번호를 정한 뒤 여기서 로그인하세요. 메일이 안 보이면 스팸함도 확인하세요.'); }
+    catch (e) { msg(fbErr(e)); }
+    $('#rc-go').disabled = false;
   };
 }
 async function fbAutoLogin(a) {
-  const u = FB.auth.currentUser; if (!u || u.email !== fbEmail(a.id)) return undefined;
+  if (!fbIsMe(a.id)) return undefined;
   try { const sn = await withTimeout(fbDb.doc('accounts/' + a.id).get(), 8000); if (!sn) return offlineOpen(a); return await openAccount(a.id, sn.exists ? sn.data() : null); }
   catch (e) { return offlineOpen(a); }
 }

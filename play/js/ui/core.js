@@ -153,11 +153,14 @@ function loginScreen() {
     else withTimeout(CLOUD.db.doc('save/main').get(), 4000).then(sn => { if (sn && sn.exists) { const d = sn.data(); if (d && d.json && !d.claimed) { try { legacy = G.deserialize(d.json); $('#lg-lt').textContent = `새 계정을 기존 진행 데이터(최고 ${legacy.maxClear}스테이지)로 시작`; $('#lg-lw').hidden = false; } catch (e) { } } } }).catch(() => { });
     const busy = (b) => { $('#lg-in').disabled = b; $('#lg-new').disabled = b; };
     const done = async (id, h, s) => { try { localStorage.setItem(ACCT_KEY, JSON.stringify({ id, h })); } catch (e) { } $('#tabs').style.display = ''; $('#top').style.visibility = ''; resolve(s); };
-    if (FB.on) { $('#lg-find').hidden = false; $('#lg-find').onclick = () => fbFindScreen(m, done); }
+    if (FB.on) { const e = $('#lg-id'); e.placeholder = '이메일'; e.type = 'email'; e.autocomplete = 'email'; e.maxLength = 80; $('#lg-pw').placeholder = '비밀번호 (6자 이상)'; $('#lg-find').hidden = false; $('#lg-find').onclick = () => fbFindScreen(m); }   // Firebase: 아이디 = 이메일
+    const idOf = () => FB.on ? fbMail($('#lg-id').value) : idKey($('#lg-id').value);
     $('#lg-in').onclick = async () => {
-      const id = idKey($('#lg-id').value), pw = $('#lg-pw').value; if (!id || !pw) { msg('아이디와 비밀번호를 입력하세요'); return; }
+      const id = idOf(), pw = $('#lg-pw').value; if (!id || !pw) { msg((FB.on ? '이메일' : '아이디') + '과 비밀번호를 입력하세요'); return; }
       busy(true); msg('');
-      try { if (FB.on) { const r = await fbLogin(id, pw); if (r.err) { msg(r.err); busy(false); return; } done(id, r.h, await openAccount(id, r.d)); return; }
+      try { if (FB.on) { const r = await fbLogin(id, pw); if (r.err) { msg(r.err); busy(false); return; }   // h 자리('fb')는 savedAcct 확인용 표시만(Firebase가 로그인을 기억함)
+          const aid = r.legacy ? r.id : id, s = await openAccount(aid, r.d);
+          if (r.legacy) fbUpgradeScreen(m, pw, () => done(aid, 'fb', s)); else done(aid, 'fb', s); return; }
         const sn = await withTimeout(CLOUD.db.doc('accounts/' + id).get(), 6000); if (!sn) { msg('연결이 느립니다. 다시 시도하세요'); busy(false); return; }
         if (!sn.exists) { msg('없는 아이디입니다'); busy(false); return; }
         const d = sn.data(); const h = await pwHash(id, pw); if (d.h !== h) { msg('비밀번호가 다릅니다'); busy(false); return; }
@@ -165,15 +168,14 @@ function loginScreen() {
       } catch (e) { msg('로그인 실패 (' + ((e && e.code) || 'error') + ')'); busy(false); }
     };
     $('#lg-new').onclick = async () => {
-      const id = idKey($('#lg-id').value), pw = $('#lg-pw').value;
-      if (id.length < 2) { msg('아이디는 2자 이상 (영문·숫자·한글)'); return; } if (pw.length < 4) { msg('비밀번호는 4자 이상'); return; }
+      const id = idOf(), pw = $('#lg-pw').value;
+      if (FB.on) { if (!fbMailOk(id)) { msg('이메일 형식으로 입력하세요'); return; } if (pw.length < 6) { msg('비밀번호는 6자 이상'); return; } }
+      else { if (id.length < 2) { msg('아이디는 2자 이상 (영문·숫자·한글)'); return; } if (pw.length < 4) { msg('비밀번호는 4자 이상'); return; } }
       busy(true); msg('');
       try { if (FB.on) { const useLegacy = legacy && $('#lg-legacy').checked; const st = useLegacy ? legacy : G.newState(Date.now()); st.lastTs = Date.now();
           const r = await fbCreate(id, pw, st); if (r.err) { msg(r.err); busy(false); return; }
           if (useLegacy) { try { localStorage.setItem(SAVE_KEY + '#claimed:' + id, localStorage.getItem(SAVE_KEY)); localStorage.removeItem(SAVE_KEY); } catch (e) { } }   // 이어받은 기기 저장은 이름을 바꿔 보관(다른 계정이 또 가져가지 않게)
-          ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id); lockTake();
-          let code = null; try { code = await fbMakeRecovery(id, r.h); } catch (e) { }   // 새 계정은 바로 복구 코드를 보여 줌
-          if (code) rcShow(m, code, () => done(id, r.h, st)); else done(id, r.h, st); return; }
+          ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id); lockTake(); done(id, 'fb', st); return; }
         const sn = await withTimeout(CLOUD.db.doc('accounts/' + id).get(), 6000); if (!sn) { msg('연결이 느립니다. 다시 시도하세요'); busy(false); return; }
         if (sn.exists) { msg('이미 있는 아이디입니다'); busy(false); return; }
         const h = await pwHash(id, pw); const useLegacy = legacy && $('#lg-legacy').checked;
@@ -194,7 +196,7 @@ function cloudRetry(n) {
   const a = OFFLINE; if (!a) return; n = n || 0; const again = () => { if (n < 40) setTimeout(() => cloudRetry(n + 1), 15000); };
   (async () => {
     if (!CLOUD.db) { if (!window.claude || typeof window.claude.use !== 'function') { if (!await fbConnect(8000)) return again(); } else { const db = await window.claude.use('db'); if (!db) return; CLOUD.db = db; } }   // 이 창에서 끝내 안 되면 다음에 열 때 openAccount가 맞춤
-    if (FB.on && (!FB.auth.currentUser || FB.auth.currentUser.email !== fbEmail(a.id))) return;
+    if (FB.on && !fbIsMe(a.id)) return;
     const sn = await withTimeout(CLOUD.db.doc('accounts/' + a.id).get(), 8000); if (!sn) return again(); if (!sn.exists && !FB.on) return; const d = sn.exists ? sn.data() : {}; if (!FB.on && d.h !== a.h) return;
     const c = cloudPick(d); if (c && c.ts > (S._off || 0)) { NOSAVE = true; location.reload(); return; }   // 서버 쪽이 더 나아가 있음(다른 기기에서 진행) → 다시 열어 서버 것으로
     CLOUD.doc = CLOUD.db.doc('accounts/' + a.id); OFFLINE = null; delete S._off; lockTake(); save(true);
