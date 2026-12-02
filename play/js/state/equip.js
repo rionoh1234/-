@@ -147,7 +147,7 @@
     const better = G.eqScore(s, it) > G.eqScore(s, G.eqOn(s, it.p));
     if (it.g <= eq.salv && !better) { const v = C.EQ_SALVAGE[it.g]; s.estone += v; return { it, kept: false, stone: v }; }
     eq.items.push(it);
-    if (G.eqBagCount(s) > C.EQ_BAG) { const bag = eq.items.filter(x => !G.eqIsOn(s, x) && !x.lk && x.g < 4).sort((a, b) => G.eqScore(s, a) - G.eqScore(s, b)); const worst = bag[0]; const v = worst ? G.eqSalvageOne(s, worst) : 0; if (worst && worst === it) return { it, kept: false, stone: v }; }
+    if (G.eqBagCount(s) > C.EQ_BAG) { const bag = eq.items.filter(x => !G.eqIsOn(s, x) && !x.lk && x.g < 4).sort((a, b) => (a.g >= 3) - (b.g >= 3) || G.eqScore(s, a) - G.eqScore(s, b));   /* 유니크(조합 재료)는 레어 이하가 하나도 없을 때만 밀려남(v0507) */ const worst = bag[0]; const v = worst ? G.eqSalvageOne(s, worst) : 0; if (worst && worst === it) return { it, kept: false, stone: v }; }
     return { it, kept: true, better };
   };
   G.eqEquip = function (s, id) { const it = G.eqItem(s, id); if (!it) return false; s.eq.on[it.p] = it.id; return true; };
@@ -156,9 +156,9 @@
     for (const p of C.EQ_PARTS) { let best = G.eqOn(s, p), bs = G.eqScore(s, best); for (const it of eq.items) if (it.p === p && G.eqScore(s, it) > bs + 1e-9) { best = it; bs = G.eqScore(s, it); } if (best && eq.on[p] !== best.id) { eq.on[p] = best.id; n++; } }
     return n;
   };
-  G.eqSalvageWorse = function (s) { // 장착 장비보다 점수 낮은 가방 장비 일괄 분해(잠금·레전드 제외)
+  G.eqSalvageWorse = function (s) { // 장착 장비보다 점수 낮은 가방 장비 일괄 분해(잠금·유니크 이상 제외 — 유니크는 장비 조합 재료, 2026-12-03 사용자 '하위 분해하랬더니 유니크까지')
     const eq = G.ensureEq(s); let n = 0, stone = 0;
-    for (const it of eq.items.slice()) if (!G.eqIsOn(s, it) && !it.lk && it.g < 4 && G.eqScore(s, it) <= G.eqScore(s, G.eqOn(s, it.p))) { stone += G.eqSalvageOne(s, it); n++; }
+    for (const it of eq.items.slice()) if (!G.eqIsOn(s, it) && !it.lk && it.g < 3 && G.eqScore(s, it) <= G.eqScore(s, G.eqOn(s, it.p))) { stone += G.eqSalvageOne(s, it); n++; }
     return { n, stone };
   };
   G.eqDrop = function (s, stage, rng) { // 스테이지 보스 처치 시

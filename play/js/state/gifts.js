@@ -11,6 +11,8 @@
     // 2026-12-02: 조합 재료로 다 쓴 ★1을 다시 뽑으면 NEW 취급이라 지정 소환 게이지 +3이 안 들어오던 분(state/core.js addHero에서 고침). 기록이 없어 역산 — knight08217 약 56~74번(168~222), knight082 0~7번(0~21) → 사용자 '중간값'
     { id: '20261202_pity_reacq', acct: 'knight08217', name: '지정 소환 게이지 누락 보상', pity: 195 },
     { id: '20261202_pity_reacq_b', acct: 'knight082', name: '지정 소환 게이지 누락 보상', pity: 9 },
+    // 2026-12-03: '하위 장비 분해'가 유니크(조합 재료)까지 분해하던 분(state/equip.js eqSalvageWorse에서 고침). 누적 획득 기록(eq.got)과 보유를 대조 — 바람가르개(무기) 1개. 옵션은 기록이 없어 새로 굴림
+    { id: '20261203_salv_unique', acct: 'knight08217', name: '분해된 유니크 복구', eqU: [2] },
   ];
   G.applyGifts = function (s, acctId) {
     s.gifts = s.gifts || {}; const got = [];
@@ -22,6 +24,7 @@
         for (const [u, k] of gf.swap.remove) { const cand = eq.items.filter(x => x.u === u && x.g === 4 && !x.lk && !G.eqIsOn(s, x)).sort((a, b) => G.eqScore(s, a) - G.eqScore(s, b)).slice(0, k);
           eq.items = eq.items.filter(x => !cand.includes(x)); n += cand.length; if (cand.length) r.removed.push([G.eqUnique(u).name, cand.length]); }
         r.items = []; for (let i = 0; i < n; i++) { const it = G.eqMakeU(s, gf.swap.add, Math.random); eq.items.push(it); r.items.push(it); } }
+      if (gf.eqU) { const eq = G.ensureEq(s); r.items = r.items || []; for (const u of gf.eqU) { const it = G.eqMakeU(s, u, Math.random); eq.items.push(it); r.items.push(it); } }   // 고유 장비 지정 지급(옵션은 소환과 같은 방식으로 굴림)
       if (gf.pity) s.pity = (s.pity || 0) + gf.pity;   // 지정 소환 게이지
       if (gf.crystal) s.crystal += gf.crystal;
       if (gf.gold) s.gold += gf.gold;
