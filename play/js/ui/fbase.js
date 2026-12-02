@@ -48,6 +48,58 @@ async function fbCreate(id, pw, st) {   // → { h } 또는 { err }
   try { await fbDb.doc('accounts/' + id).set({ id, json: G.serialize(st), lastTs: st.lastTs, v: st.v || 3, created: Date.now() }); } catch (e) { }   // 실패해도 다음 저장(merge)이 문서를 만듦
   return { h };
 }
+// ---------- 비밀번호 찾기(2026-12-03, 사용자 '비번찾기할 수 있는 것도'): 복구 코드 ----------
+// 무료 요금제·서버 없이: recovery/{sha256(rc:아이디:코드)} 문서에 h(=Firebase 비밀번호)를 코드로 암호화(AES-GCM)해 둠. 문서 위치는 코드를 아는 사람만 알 수 있고 목록 읽기는 규칙으로 막음.
+// 찾기: 아이디+코드 → 문서를 읽어 h를 풂 → 그 h로 로그인 → 새 비밀번호로 바꿈 → 새 코드 발급(예전 코드는 지움). 이메일 재설정은 쓰지 않음(로그인 이메일이 가짜 주소라 메일을 받을 수 없음).
+const RC_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·O·I 뺀 32자 → 12자리 = 60비트
+const rcSha = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+const rcHex = (u) => Array.from(u).map(b => b.toString(16).padStart(2, '0')).join('');
+const rcUnhex = (s) => new Uint8Array(String(s).match(/../g).map(x => parseInt(x, 16)));
+const rcKey = async (id, code) => crypto.subtle.importKey('raw', await rcSha('rk:' + id + ':' + code), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const rcDocId = async (id, code) => rcHex(await rcSha('rc:' + id + ':' + code));
+async function fbMakeRecovery(id, h) {   // 로그인 상태에서 새 코드를 만들고 예전 코드는 지움 → 보여 줄 코드 'XXXX-XXXX-XXXX'
+  const u = FB.auth.currentUser; if (!u) throw new Error('no-user');
+  const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => RC_ABC[b & 31]).join('');
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await rcKey(id, code), new TextEncoder().encode(h)));
+  const rid = await rcDocId(id, code);
+  await FB.fs.doc('recovery/' + rid).set({ uid: u.uid, iv: rcHex(iv), ct: rcHex(ct), t: Date.now() });
+  const me = FB.fs.doc('users/' + u.uid), old = (await me.get()).data();
+  if (old && old.rc && old.rc !== rid) { try { await FB.fs.doc('recovery/' + old.rc).delete(); } catch (e) { } }
+  await me.set({ rc: rid }, { merge: true });
+  return code.match(/.{4}/g).join('-');
+}
+async function fbRecover(id, code, newPw) {   // → { h, d, code } 또는 { err }
+  code = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (code.length !== 12) return { err: '복구 코드 12자리를 확인하세요' };
+  const bad = { err: '아이디 또는 복구 코드가 다릅니다' };
+  let sn; try { sn = await withTimeout(FB.fs.doc('recovery/' + await rcDocId(id, code)).get(), 8000); } catch (e) { return bad; }
+  if (!sn) return { err: '연결이 느립니다. 다시 시도하세요' }; if (!sn.exists) return bad;
+  let oldH; try { const d = sn.data(); oldH = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rcUnhex(d.iv) }, await rcKey(id, code), rcUnhex(d.ct))); } catch (e) { return bad; }
+  try { await FB.auth.signInWithEmailAndPassword(fbEmail(id), oldH); } catch (e) { return { err: fbErr(e) }; }
+  const h = await pwHash(id, newPw);
+  try { await FB.auth.currentUser.updatePassword(h); } catch (e) { return { err: fbErr(e) }; }
+  let code2 = null; try { code2 = await fbMakeRecovery(id, h); } catch (e) { }
+  const me = await withTimeout(fbDb.doc('accounts/' + id).get(), 8000);
+  return { h, d: me && me.exists ? me.data() : null, code: code2 };
+}
+const rcHtml = (code) => `<div style="font-size:24px;font-weight:800;letter-spacing:2px;text-align:center;margin:10px 0;user-select:all">${code}</div><div class="tiny" style="line-height:1.5">비밀번호를 잊었을 때 로그인 화면의 '비밀번호 찾기'에서 이 코드로 새 비밀번호를 정합니다. 사진을 찍거나 적어 두세요. 이 코드를 아는 사람은 계정을 가져갈 수 있으니 남에게 알려 주지 마세요. 새로 만들면 예전 코드는 쓸 수 없습니다.</div>`;
+function rcShow(m, code, next) { m.innerHTML = `<div class="login"><div class="lt">복구 코드</div>${rcHtml(code)}<button class="btn p" id="rc-ok">적어 뒀어요</button></div>`; $('#rc-ok').onclick = next; }
+function fbFindScreen(m, done) {
+  m.innerHTML = `<div class="login"><div class="lt">비밀번호 찾기</div>
+    <input id="rc-id" placeholder="아이디" autocomplete="username" maxlength="20"><input id="rc-code" placeholder="복구 코드 (XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" maxlength="20"><input id="rc-pw" type="password" placeholder="새 비밀번호" autocomplete="new-password" maxlength="40">
+    <button class="btn p" id="rc-go">비밀번호 바꾸고 로그인</button><button class="btn" id="rc-back">돌아가기</button><div class="lg-msg" id="rc-msg">복구 코드가 없으면 운영자에게 문의하세요</div></div>`;
+  const msg = (t) => { $('#rc-msg').textContent = t; };
+  $('#rc-back').onclick = () => location.reload();
+  $('#rc-go').onclick = async () => {
+    const id = idKey($('#rc-id').value), pw = $('#rc-pw').value;
+    if (!id) return msg('아이디를 입력하세요'); if (pw.length < 4) return msg('새 비밀번호는 4자 이상');
+    $('#rc-go').disabled = true; msg('');
+    const r = await fbRecover(id, $('#rc-code').value, pw);
+    if (r.err) { msg(r.err); $('#rc-go').disabled = false; return; }
+    const s = await openAccount(id, r.d), go = () => done(id, r.h, s);
+    if (r.code) rcShow(m, r.code, go); else go();
+  };
+}
 async function fbAutoLogin(a) {
   const u = FB.auth.currentUser; if (!u || u.email !== fbEmail(a.id)) return undefined;
   try { const sn = await withTimeout(fbDb.doc('accounts/' + a.id).get(), 8000); if (!sn) return offlineOpen(a); return await openAccount(a.id, sn.exists ? sn.data() : null); }

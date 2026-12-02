@@ -145,7 +145,7 @@ function loginScreen() {
     m.innerHTML = `<div class="login"><div class="lt">별무리 원정대</div>
       <input id="lg-id" placeholder="아이디" autocomplete="username" maxlength="20"><input id="lg-pw" type="password" placeholder="비밀번호" autocomplete="current-password" maxlength="40">
       <label class="lg-legacy" id="lg-lw" hidden><input type="checkbox" id="lg-legacy" checked><span id="lg-lt"></span></label>
-      <button class="btn p" id="lg-in">로그인</button><button class="btn" id="lg-new">새 계정 만들기</button><div class="lg-msg" id="lg-msg"></div></div>`;
+      <button class="btn p" id="lg-in">로그인</button><button class="btn" id="lg-new">새 계정 만들기</button><button class="btn" id="lg-find" hidden>비밀번호 찾기</button><div class="lg-msg" id="lg-msg"></div></div>`;
     const msg = (t) => { $('#lg-msg').textContent = t; };
     let legacy = null; // 계정 도입 전 공용 세이브(save/main)
     const legacyMsg = () => { $('#lg-lt').textContent = `새 계정을 기존 진행 데이터(최고 ${legacy.maxClear}스테이지)로 시작`; $('#lg-lw').hidden = false; };
@@ -153,6 +153,7 @@ function loginScreen() {
     else withTimeout(CLOUD.db.doc('save/main').get(), 4000).then(sn => { if (sn && sn.exists) { const d = sn.data(); if (d && d.json && !d.claimed) { try { legacy = G.deserialize(d.json); $('#lg-lt').textContent = `새 계정을 기존 진행 데이터(최고 ${legacy.maxClear}스테이지)로 시작`; $('#lg-lw').hidden = false; } catch (e) { } } } }).catch(() => { });
     const busy = (b) => { $('#lg-in').disabled = b; $('#lg-new').disabled = b; };
     const done = async (id, h, s) => { try { localStorage.setItem(ACCT_KEY, JSON.stringify({ id, h })); } catch (e) { } $('#tabs').style.display = ''; $('#top').style.visibility = ''; resolve(s); };
+    if (FB.on) { $('#lg-find').hidden = false; $('#lg-find').onclick = () => fbFindScreen(m, done); }
     $('#lg-in').onclick = async () => {
       const id = idKey($('#lg-id').value), pw = $('#lg-pw').value; if (!id || !pw) { msg('아이디와 비밀번호를 입력하세요'); return; }
       busy(true); msg('');
@@ -170,7 +171,9 @@ function loginScreen() {
       try { if (FB.on) { const useLegacy = legacy && $('#lg-legacy').checked; const st = useLegacy ? legacy : G.newState(Date.now()); st.lastTs = Date.now();
           const r = await fbCreate(id, pw, st); if (r.err) { msg(r.err); busy(false); return; }
           if (useLegacy) { try { localStorage.setItem(SAVE_KEY + '#claimed:' + id, localStorage.getItem(SAVE_KEY)); localStorage.removeItem(SAVE_KEY); } catch (e) { } }   // 이어받은 기기 저장은 이름을 바꿔 보관(다른 계정이 또 가져가지 않게)
-          ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id); lockTake(); done(id, r.h, st); return; }
+          ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id); lockTake();
+          let code = null; try { code = await fbMakeRecovery(id, r.h); } catch (e) { }   // 새 계정은 바로 복구 코드를 보여 줌
+          if (code) rcShow(m, code, () => done(id, r.h, st)); else done(id, r.h, st); return; }
         const sn = await withTimeout(CLOUD.db.doc('accounts/' + id).get(), 6000); if (!sn) { msg('연결이 느립니다. 다시 시도하세요'); busy(false); return; }
         if (sn.exists) { msg('이미 있는 아이디입니다'); busy(false); return; }
         const h = await pwHash(id, pw); const useLegacy = legacy && $('#lg-legacy').checked;
