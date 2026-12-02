@@ -60,6 +60,7 @@ function save(now) {   // now: 뽑기·조합·옵션 굴리기처럼 결과가 
 }
 function cloudSave(now) {
   if (!CLOUD.doc) return;
+  if (FB.on && !now) { if (!CLOUD.timer) CLOUD.timer = setTimeout(cloudFlush, Math.max(1500, 60000 - (Date.now() - CLOUD.lastOk))); return; }   // Firebase 무료 한도(하루 쓰기 2만): 평소 저장은 60초에 한 번. 뽑기·조합·화면 끄기(now)는 바로
   if (CLOUD.timer) clearTimeout(CLOUD.timer);
   CLOUD.timer = setTimeout(cloudFlush, now ? 0 : 1500); // 연속 저장은 1.5초로 묶음
 }
@@ -121,7 +122,7 @@ function diagInfo() {
   return { vp: DIAG.vp, local: DIAG.local || null, off: DIAG.off, adopt: DIAG.adopt || null, t: Date.now() };
 }
 async function dbConnect(ms) {
-  try { if (!window.claude || typeof window.claude.use !== 'function') return false; const db = await withTimeout(window.claude.use('db'), ms || 4000); if (!db) return false; CLOUD.db = db; return true; }
+  try { if (!window.claude || typeof window.claude.use !== 'function') return await fbConnect(ms); const db = await withTimeout(window.claude.use('db'), ms || 4000); if (!db) return false; CLOUD.db = db; return true; }
   catch (e) { CLOUD.err = (e && e.code) || 'error'; return false; }
 }
 function localOf(id) { try { const raw = localStorage.getItem(SAVE_KEY + ':' + id); if (raw) { const s = G.deserialize(raw); if ((s.v || 1) >= 3) return s; } } catch (e) { } return null; }
@@ -147,13 +148,16 @@ function loginScreen() {
       <button class="btn p" id="lg-in">로그인</button><button class="btn" id="lg-new">새 계정 만들기</button><div class="lg-msg" id="lg-msg"></div></div>`;
     const msg = (t) => { $('#lg-msg').textContent = t; };
     let legacy = null; // 계정 도입 전 공용 세이브(save/main)
-    withTimeout(CLOUD.db.doc('save/main').get(), 4000).then(sn => { if (sn && sn.exists) { const d = sn.data(); if (d && d.json && !d.claimed) { try { legacy = G.deserialize(d.json); $('#lg-lt').textContent = `새 계정을 기존 진행 데이터(최고 ${legacy.maxClear}스테이지)로 시작`; $('#lg-lw').hidden = false; } catch (e) { } } } }).catch(() => { });
+    const legacyMsg = () => { $('#lg-lt').textContent = `새 계정을 기존 진행 데이터(최고 ${legacy.maxClear}스테이지)로 시작`; $('#lg-lw').hidden = false; };
+    if (FB.on) { legacy = load(); if (legacy && (legacy.season || 1) === C.SEASON) legacyMsg(); else legacy = null; }   // Firebase: 계정 없이 이 기기에만 저장하던 진행(github.io·APK 초기)을 새 계정으로 이어받기
+    else withTimeout(CLOUD.db.doc('save/main').get(), 4000).then(sn => { if (sn && sn.exists) { const d = sn.data(); if (d && d.json && !d.claimed) { try { legacy = G.deserialize(d.json); $('#lg-lt').textContent = `새 계정을 기존 진행 데이터(최고 ${legacy.maxClear}스테이지)로 시작`; $('#lg-lw').hidden = false; } catch (e) { } } } }).catch(() => { });
     const busy = (b) => { $('#lg-in').disabled = b; $('#lg-new').disabled = b; };
     const done = async (id, h, s) => { try { localStorage.setItem(ACCT_KEY, JSON.stringify({ id, h })); } catch (e) { } $('#tabs').style.display = ''; $('#top').style.visibility = ''; resolve(s); };
     $('#lg-in').onclick = async () => {
       const id = idKey($('#lg-id').value), pw = $('#lg-pw').value; if (!id || !pw) { msg('아이디와 비밀번호를 입력하세요'); return; }
       busy(true); msg('');
-      try { const sn = await withTimeout(CLOUD.db.doc('accounts/' + id).get(), 6000); if (!sn) { msg('연결이 느립니다. 다시 시도하세요'); busy(false); return; }
+      try { if (FB.on) { const r = await fbLogin(id, pw); if (r.err) { msg(r.err); busy(false); return; } done(id, r.h, await openAccount(id, r.d)); return; }
+        const sn = await withTimeout(CLOUD.db.doc('accounts/' + id).get(), 6000); if (!sn) { msg('연결이 느립니다. 다시 시도하세요'); busy(false); return; }
         if (!sn.exists) { msg('없는 아이디입니다'); busy(false); return; }
         const d = sn.data(); const h = await pwHash(id, pw); if (d.h !== h) { msg('비밀번호가 다릅니다'); busy(false); return; }
         done(id, h, await openAccount(id, d));
@@ -163,7 +167,11 @@ function loginScreen() {
       const id = idKey($('#lg-id').value), pw = $('#lg-pw').value;
       if (id.length < 2) { msg('아이디는 2자 이상 (영문·숫자·한글)'); return; } if (pw.length < 4) { msg('비밀번호는 4자 이상'); return; }
       busy(true); msg('');
-      try { const sn = await withTimeout(CLOUD.db.doc('accounts/' + id).get(), 6000); if (!sn) { msg('연결이 느립니다. 다시 시도하세요'); busy(false); return; }
+      try { if (FB.on) { const useLegacy = legacy && $('#lg-legacy').checked; const st = useLegacy ? legacy : G.newState(Date.now()); st.lastTs = Date.now();
+          const r = await fbCreate(id, pw, st); if (r.err) { msg(r.err); busy(false); return; }
+          if (useLegacy) { try { localStorage.setItem(SAVE_KEY + '#claimed:' + id, localStorage.getItem(SAVE_KEY)); localStorage.removeItem(SAVE_KEY); } catch (e) { } }   // 이어받은 기기 저장은 이름을 바꿔 보관(다른 계정이 또 가져가지 않게)
+          ACCT = { id }; CLOUD.doc = CLOUD.db.doc('accounts/' + id); lockTake(); done(id, r.h, st); return; }
+        const sn = await withTimeout(CLOUD.db.doc('accounts/' + id).get(), 6000); if (!sn) { msg('연결이 느립니다. 다시 시도하세요'); busy(false); return; }
         if (sn.exists) { msg('이미 있는 아이디입니다'); busy(false); return; }
         const h = await pwHash(id, pw); const useLegacy = legacy && $('#lg-legacy').checked;
         const st = useLegacy ? legacy : G.newState(Date.now()); st.lastTs = Date.now();
@@ -182,18 +190,20 @@ function offlineOpen(a) { const loc = localOf(a.id); if (!loc) return undefined;
 function cloudRetry(n) {
   const a = OFFLINE; if (!a) return; n = n || 0; const again = () => { if (n < 40) setTimeout(() => cloudRetry(n + 1), 15000); };
   (async () => {
-    if (!CLOUD.db) { if (!window.claude || typeof window.claude.use !== 'function') return; const db = await window.claude.use('db'); if (!db) return; CLOUD.db = db; }   // 이 창에서 끝내 안 되면 다음에 열 때 openAccount가 맞춤
-    const sn = await withTimeout(CLOUD.db.doc('accounts/' + a.id).get(), 8000); if (!sn) return again(); if (!sn.exists) return; const d = sn.data(); if (d.h !== a.h) return;
+    if (!CLOUD.db) { if (!window.claude || typeof window.claude.use !== 'function') { if (!await fbConnect(8000)) return again(); } else { const db = await window.claude.use('db'); if (!db) return; CLOUD.db = db; } }   // 이 창에서 끝내 안 되면 다음에 열 때 openAccount가 맞춤
+    if (FB.on && (!FB.auth.currentUser || FB.auth.currentUser.email !== fbEmail(a.id))) return;
+    const sn = await withTimeout(CLOUD.db.doc('accounts/' + a.id).get(), 8000); if (!sn) return again(); if (!sn.exists && !FB.on) return; const d = sn.exists ? sn.data() : {}; if (!FB.on && d.h !== a.h) return;
     const c = cloudPick(d); if (c && c.ts > (S._off || 0)) { NOSAVE = true; location.reload(); return; }   // 서버 쪽이 더 나아가 있음(다른 기기에서 진행) → 다시 열어 서버 것으로
     CLOUD.doc = CLOUD.db.doc('accounts/' + a.id); OFFLINE = null; delete S._off; lockTake(); save(true);
   })().catch(again);
 }
 async function autoLogin() {
   const a = savedAcct(); if (!a) return undefined;
+  if (FB.on) return fbAutoLogin(a);
   try { const sn = await withTimeout(CLOUD.db.doc('accounts/' + a.id).get(), 8000); if (!sn) return offlineOpen(a); if (!sn.exists) return undefined; const d = sn.data(); if (d.h !== a.h) return undefined; return await openAccount(a.id, d); }
   catch (e) { return offlineOpen(a); }
 }
-function logout() { try { cloudFlush(); localStorage.removeItem(ACCT_KEY); } catch (e) { } setTimeout(() => location.reload(), 600); }
+function logout() { try { cloudFlush(); localStorage.removeItem(ACCT_KEY); if (FB.on) setTimeout(() => FB.auth.signOut(), 400); } catch (e) { } setTimeout(() => location.reload(), 600); }
 function load() {
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = G.deserialize(raw); if ((s.v || 1) < 3) { migrated = true; return null; } return s; } } catch (e) { }
   return null;
