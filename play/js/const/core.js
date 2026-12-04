@@ -43,7 +43,7 @@
     atk: { kr: '공격력', base: T.cb || 20, g: T.cg || 1.07, step: 2.5, comp: T.ug || 1.025, unit: '%', costSoft: { lv: 300, g: 1.09 } },
     hp: { kr: '체력', base: T.cb || 20, g: T.cg || 1.07, step: 2.5, comp: T.ug || 1.025, unit: '%', costSoft: { lv: 300, g: 1.09 } },
     def: { kr: '방어력', base: (T.cb || 20) * 1.5, g: (T.cg || 1.07) + 0.005, step: 2, comp: T.dc || 1.03, unit: '%', costSoft: { lv: 280, g: 1.095 } },
-    crit: { kr: '치명타 확률', base: 150, g: 1.12, step: 0.5, max: 90, unit: '%p' },
+    crit: { kr: '치명타 확률', base: 150, g: 1.12, step: 0.5, unit: '%p' },   // 2026-12-04 최대 90%p 삭제(치명 저항을 넘기려면 계속 올림)
     cdmg: { kr: '치명타 피해', base: 120, g: 1.09, step: 4, max: 80, unit: '%p' },
     aspd: { kr: '공격 속도', base: 200, g: 1.1, step: 1, max: 100, unit: '%p' },
   };
@@ -105,7 +105,7 @@
       atk: Math.round(b.atk * sm * lbm * cm * v(13) * (1 + (p.atk || 0) + (sb.atk || 0)) * um('atk') * (rm.atk || 1)),
       def: Math.round(b.def * sm * lbm * cm * v(17) * (1 + (sb.def || 0)) * um('def')),
       spd: Math.round(b.spd * v(23) * (1 + (p.spd || 0))),
-      crit: Math.min(0.95, 0.05 + 0.005 * (up.crit || 0) + (sb.crit || 0)),
+      crit: 0.05 + 0.005 * (up.crit || 0) + (sb.crit || 0),   // 2026-12-04 상한 95% 삭제 — 적의 치명 저항(C.critRes)이 빼 감
       cdmg: 1.5 + 0.04 * (up.cdmg || 0) + (sb.cdmg || 0),
       aspd: 1 + 0.01 * (up.aspd || 0) + (sb.aspd || 0),
       healBonus: (p.heal || 0) + (sb.heal || 0), cdr: sb.cdr || 0, dr: Math.min(0.6, sb.dr || 0),
@@ -117,7 +117,7 @@
   //   보스 피해는 전부 반영(진행을 막는 건 보스전)
   C.POW_W = { tank: [0.9, 0.04, 0.06], dps: [0.6, 0.19, 0.21], heal: [1, 0, 0], sup: [0.97, 0, 0.03] };
   C.power = function (st, a, role) {
-    let off = st.atk * (1 + (st.crit - 0.05) * (st.cdmg - 1)) * (st.aspd || 1); const dur = st.hp + st.def * 8;
+    let off = st.atk * (1 + (Math.min(1, st.crit) - 0.05) * (st.cdmg - 1)) * (st.aspd || 1); const dur = st.hp + st.def * 8;
     if (a) { const w = C.POW_W[role] || C.POW_W.dps; off *= (w[0] * (1 + (a.basic || 0)) + w[1] * (1 + (a.skill || 0)) + w[2] * (1 + (a.skill || 0) + (a.ult || 0))) * (1 + (a.boss || 0)); }
     return Math.round(3 * Math.sqrt(off * dur)); };
   // 역할 보정: 역할 기본치(ROLE_BASE)의 공격×생존 곱이 공격형과 같아지도록 → 같은 등급·성장이면 역할이 달라도 전투력이 비슷(★1 수호가 ★2보다 높게 나오지 않게)

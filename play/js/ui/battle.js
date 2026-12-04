@@ -41,7 +41,7 @@ function footGap(im, key) {
 const BC = {
   ctx: { kind: 'stage' }, st: null, running: false, raf: null, last: 0, acc: 0, logs: [], retryAt: 0, cv: null, cx: null, dpr: 1, bossBanner: 0, deadRecent: [], _hudN: 0,
   pause() { this.running = false; if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; },
-  params() { const p = this.params0(); p.bossSkill = !!S.bossSkill; return p; },   // 설정 '스킬은 보스전에만'(field.js holdAll)
+  params() { const p = this.params0(); p.bossSkill = !!S.bossSkill; if (p.critRes == null) p.critRes = C.critRes(S.maxClear); return p; },   // 스테이지 밖(탑·던전·레이드·허수아비)의 적 치명 저항은 최고 클리어 기준   // 설정 '스킬은 보스전에만'(field.js holdAll)
   params0() {
     const slots = G.slots(S);
     if (this.ctx.kind === 'tower') return C.towerParams(this.ctx.floor, slots);
@@ -654,7 +654,7 @@ function renderUpgrades() {
   p.innerHTML = `<div class="phead"><h3 class="fold" id="up-tg">스탯 강화${'<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'}</h3><span class="pw num">전투력 <b>${fmt(G.partyPower(S))}</b></span><button class="btn s p" id="up-allin" style="min-height:34px">골드 올인</button></div>
 ` + (!open ? '' : C.UP_KEYS.map(k => {
     const c1 = G.upCost(S, k, 1), c10 = G.upCost(S, k, 10); const maxed = c1.n === 0;
-    return `<div class="uprow"><div class="t"><b>${C.UP[k].kr} <span class="lvl num">Lv.${S.up[k] || 0}</span></b></div>
+    return `<div class="uprow"><div class="t"><b>${C.UP[k].kr} <span class="lvl num">Lv.${S.up[k] || 0}</span>${k === 'crit' && C.critRes(BC.curStage()) > 0 ? ` <span class="lvl num">적 저항 ${Math.round(C.critRes(BC.curStage()) * 100)}%</span>` : ''}</b></div>
       <button class="btn ${S.gold >= c1.cost && !maxed ? 'p' : ''}" data-up="${k}" data-n="1" ${maxed || S.gold < c1.cost ? 'disabled' : ''}>${maxed ? 'MAX' : '강화<span class="cost">' + fmt(c1.cost) + '</span>'}</button>
       <button class="btn x" data-up="${k}" data-n="10" ${maxed || S.gold < c10.cost ? 'disabled' : ''}>×${c10.n || 10}<span class="cost">${fmt(c10.cost)}</span></button></div>`;
   }).join(''));

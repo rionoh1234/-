@@ -6,7 +6,7 @@
   // 등급 5(노말~레전드), 옵션 수 = 등급 + 1. 노말~유니크는 그 영웅의 역할별 옵션 풀에서 무작위(일반 장비와 같은 방식).
   // 레전드는 ★3만: 영웅마다 2종(스킬 강화형 · 스킬 변화형, data/exclusive.js) — 특수 옵션 1줄 + 역할 옵션 4줄.
   C.EX_ROLE = {   // 역할별 주 능력치(등급별)와 옵션 풀 — 역할 격차를 벌리는 방향
-    tank: { main: 'hp', mainV: [0.20, 0.35, 0.55, 0.80, 1.10], pool: ['hp', 'def', 'ls', 'heal', 'skill'] },
+    tank: { main: 'hp', mainV: [0.20, 0.35, 0.55, 0.80, 1.10], pool: ['hp', 'def', 'atk', 'heal', 'skill'] },   // 2026-12-04 흡혈 → 공격력
     dps: { main: 'atk', mainV: [0.20, 0.35, 0.55, 0.80, 1.10], pool: ['atk', 'cdmg', 'aspd', 'boss', 'skill', 'basic', 'ult'] },
     heal: { main: 'heal', mainV: [0.20, 0.35, 0.55, 0.80, 1.10], pool: ['heal', 'atk', 'hp', 'skill', 'ult'] },
     sup: { main: 'atk', mainV: [0.15, 0.27, 0.42, 0.62, 0.85], pool: ['atk', 'aspd', 'skill', 'ult', 'hp', 'heal'] },

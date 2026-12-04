@@ -11,7 +11,8 @@
     if (!s.ex) s.ex = { items: [], on: {}, pulls: 0, seq: 1, salv: 0 };
     if (s.xstone == null) s.xstone = 0;
     if (s.ex.up) { let r = 0; for (const h in s.ex.up) for (let l = 0; l < s.ex.up[h]; l++) r += C.exUpCost(l); s.xstone += r; delete s.ex.up; }   // 2026-11-01 전용장비 강화 폐지 → 쓴 영혼석 환급
-    if (!s.ex.capV) { for (const it of s.ex.items) { const c = byId(it.h); if (c) G.capFix(it, C.EX_ROLE[c.role].pool, C.EX_OPT_MULT, null); } s.ex.capV = 1; }   // 2026-10-25 상한 옵션 삭제 이전
+    if (!s.ex.capV) { for (const it of s.ex.items) { const c = byId(it.h); if (c) G.capFix(it, C.EX_ROLE[c.role].pool, C.EX_OPT_MULT, null); } s.ex.capV = 1; }
+    if (s.ex.capV < 2) { for (const it of s.ex.items) { const c = byId(it.h); if (c && it.o.some(x => x[0] === 'ls')) G.capFix(it, C.EX_ROLE[c.role].pool, C.EX_OPT_MULT, null); } s.ex.capV = 2; }   // 2026-12-04 흡혈 삭제: 수호 전용장비의 흡혈 줄 → 공격력(겹치면 풀의 다른 옵션, 등급·굴림 비율 유지)   // 2026-10-25 상한 옵션 삭제 이전
     return s.ex;
   };
   G.exOk = function (id) { const c = byId(id); return !!c && c.star === 3; };

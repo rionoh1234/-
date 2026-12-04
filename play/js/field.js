@@ -101,7 +101,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const BW = () => C.BUFF_STR == null ? 1 : C.BUFF_STR;   // 버프·디버프 세기 배율(지속 ×3과 짝 — const/core.js C.BUFF_DUR)
   // 지속 피해 세기(2026-11-25 사용자 '도트딜 유의미하게'): 거는 순간 그 영웅의 스킬 피해·치명타 기대값·상성·보스 피해를 곱해 둔다(예전엔 공격력만 → 일반 치명타의 1/30~1/150). 피해는 건 영웅 몫(dmgOut)으로 셈
-  const dotV = (u, d, k, key) => { let v = effAtk(u) * k; if (u && u.kind === 'hero') { const cr = Math.min(0.95, (u.crit || 0.05) + (u.b.crtT > 0 ? u.b.crt * BW() : 0)), cd = (u.cdmg || 1.5) * (1 + ((u.b.cdmT > 0 ? u.b.cdm : 0) + (u.b.anT > 0 ? u.b.anC || 0 : 0)) * BW());
+  const dotV = (u, d, k, key) => { let v = effAtk(u) * k; if (u && u.kind === 'hero') { const cr = Math.max(0, Math.min(1, (u.crit || 0.05) + (u.b.crtT > 0 ? u.b.crt * BW() : 0) - (d && d.kind === 'mob' && CUR && CUR.params ? CUR.params.critRes || 0 : 0))), cd = (u.cdmg || 1.5) * (1 + ((u.b.cdmT > 0 ? u.b.cdm : 0) + (u.b.anT > 0 ? u.b.anC || 0 : 0)) * BW());
     v *= (1 + (u.skillAmp || 0) + ((u.b.sklT > 0 ? u.b.skl : 0) + (u.b.anT > 0 ? u.b.anK || 0 : 0)) * BW()) * (1 + cr * (cd - 1)) * C.elemMult(u.elem, d.elem) * (d.boss && u.bossDmg ? 1 + u.bossDmg : 1) * (C.DOT_MULT || 1); if (key) d.b[key + 'By'] = u; } return v; };
   const effAtk = (u) => u.atk * (1 + (u.b.atk + (u.b.anT > 0 ? u.b.anA || 0 : 0)) * BW()) * (u.enr || 1) * (u.frz ? 1 + u.frz * C.GIM.frenzy.amp : 1) * (u.rmp ? 1 + u.rmp * C.GIM.rampage.amp : 1);
   const effDef = (u) => Math.max(0, u.def * (1 + u.b.def * BW()));
@@ -113,7 +113,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     if (a.kind !== 'hero' && a.b.blindT > 0 && st.rng() < C.ELEM_DEB.blind * BW()) return { v: 0, crit: false, el: null, miss: true };   // 실명: 빗나감
     const atk = effAtk(a), def = effDef(d);
     const el = C.elemMult(a.elem, d.elem);
-    const ice = d.iceT > 0 && a.kind === 'hero' && C.STACK; const crit = st.rng() < Math.min(0.95, (a.crit || 0.05) + (a.b && a.b.crtT > 0 ? a.b.crt * BW() : 0)) || !!ice || !!a._fc;   // 동결된 적·사슬에 묶인 적(엘리스)은 무조건 치명타   // b.crt: 아군 치명타 확률 버프(어둠 1번 부가 효과)
+    const ice = d.iceT > 0 && a.kind === 'hero' && C.STACK; const crit = st.rng() < (a.crit || 0.05) + (a.b && a.b.crtT > 0 ? a.b.crt * BW() : 0) - (d.kind === 'mob' && st.params ? st.params.critRes || 0 : 0) || !!ice || !!a._fc;   // 동결된 적·사슬에 묶인 적(엘리스)은 무조건 치명타   // b.crt: 아군 치명타 확률 버프(어둠 1번 부가 효과)
     let v = mult * atk * atk / (atk + def) * el * (crit ? (a.cdmg || 1.5) * (1 + (a.b ? ((a.b.cdmT > 0 ? a.b.cdm : 0) + (a.b.anT > 0 ? a.b.anC || 0 : 0)) * BW() : 0)) : 1)   /* 치명타 피해 버프는 비율(2026-11-29 어둠 정리 — 예전 고정 %p는 치명타 피해가 2800%대로 커지며 3~9%뿐이었음) */ * (0.92 + st.rng() * 0.16) * (d.b.vulnT > 0 ? 1 + d.b.vuln * BW() : 1) * (d.boss && a.bossDmg ? 1 + a.bossDmg : 1) * (a.kind === 'hero' ? takeAmp(d) : 1) * (ice ? 1 + C.STACK.iceAmp : 1) * (crit && a.kind === 'hero' && (frostGrg(st) ? bound(d) : d.b.slowT > 0) && frostAura(st) && (!frostOther(st) || a.elem !== 'water') ? 1 + frostAura(st) : 1) * (1 - (d.dr || 0)) * (d.b && d.b.gdrT > 0 ? 1 - d.b.gdr * BW() : 1);
     return { v: Math.max(1, Math.round(v)), crit, el: el > 1 ? 'adv' : (el < 1 ? 'dis' : null) };
   }

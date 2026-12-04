@@ -69,6 +69,10 @@
       for (const it of s.eq.items) { if (!it.u || it.g < 4) continue; const u = G.eqUnique(it.u); const l = u && (u.leg || [])[0]; const x = it.o && it.o[0]; if (!l || !x || x[1] !== 5 || x[0] === l[0] || x[0] !== 'boss') continue;
         it.o[0] = [l[0], 5, it.g === 5 ? Math.round(l[1] * C.mythMult(l[0]) * 10000) / 10000 : l[1]]; }
       s.eq.capV = 8; }
+    if ((s.eq.capV || 0) < 9) {   // 9 = 흡혈 옵션 삭제(2026-12-04): 흡혈 줄 → 치명타 확률 줄(같은 위치·등급·굴림 비율, 종류 중복 허용이라 자리만 바꿈)
+      const r = C.EQ_OPTS.crit.base / C.EQ_OPTS.ls.base;
+      for (const it of s.eq.items) it.o = it.o.map(x => x[0] === 'ls' ? ['crit', x[1], Math.round(x[2] * r * 10000) / 10000] : x);
+      s.eq.capV = 9; }
     if (s.estone == null) s.estone = 0;
     return s.eq;
   };

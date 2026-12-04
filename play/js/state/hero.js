@@ -12,8 +12,9 @@
     for (const k of ['def', 'crit', 'aspd', 'heal', 'dr']) if (eb[k]) sb[k] = (sb[k] || 0) + eb[k];
     // 상한 초과분 전환 (C.OVERFLOW): 치명타 확률 → 치명타 피해, 쿨타임 감소 → 스킬 피해, 받는 피해 감소 → 체력
     const O = C.OVERFLOW, up = s.up || {};
-    const over = { crit: Math.max(0, 0.05 + 0.005 * (up.crit || 0) + (sb.crit || 0) - O.crit.cap), cdr: Math.max(0, sb.cdr - O.cdr.cap), dr: Math.max(0, (sb.dr || 0) - O.dr.cap) };
-    sb.cdr = Math.min(O.cdr.cap, sb.cdr); sb.cdmg += over.crit * O.crit.r;
+    const over = { crit: 0,   // 2026-12-04 치명 초과분 → 치피 전환 삭제(적 치명 저항으로 대체)
+      cdr: Math.max(0, sb.cdr - O.cdr.cap), dr: Math.max(0, (sb.dr || 0) - O.dr.cap) };
+    sb.cdr = Math.min(O.cdr.cap, sb.cdr);
     const rm = G.relicMult(s); rm.atk *= 1 + (eb.atk || 0) + (eb['e_' + ch.elem] || 0);   // 속성 영웅 공격력(장비, 2026-11-20 복원)
     rm.hp *= 1 + (eb.hp || 0) + over.dr * O.dr.r;
     const st = C.charStats(ch, s.up, h ? h.lb : 0, G.codex(s), sb, rm); if (G.heroLv) { const lm = C.lvMult(G.heroLv(s, id)); st.hp = Math.round(st.hp * lm); st.atk = Math.round(st.atk * lm); st.def = Math.round(st.def * lm); }

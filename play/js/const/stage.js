@@ -199,6 +199,8 @@
   C.STAGE_MOB_UP = { hp: T.smu || 20, atk: T.smua || 2, ramp: T.smur || 400 };   // 2026-11-24 사용자 '잡몹 50마리·버티고 아프게' — 잡몹 체력 ×20·공격 ×2, 보스와 같은 ramp(예전 단위 400 = 4000스테이지)까지 선형으로(새 계정 초반 보호)
   C.STAGE_BOSS = { hp: T.sbh || 60, atk: T.sba || 0.5, ramp: T.sbr || 400 };
   C.BOSS_ENRAGE = { at: T.bea || 90, per: T.bep || 12 };   // 2026-10-31 90/15 → 90/12(보스전 길이 조정과 짝)
+  // 적 치명 저항(2026-12-04 사용자 '초과 치확 → 치피 대신 피치명률을 낮추는 옵션, 적 전체·단계 따라'): 영웅 치명타 확률에서 뺌. 스테이지 1000부터 100단계마다 1%p, 최대 90%
+  C.critRes = function (D) { return Math.min(0.9, Math.max(0, (D - 1000) / 10000)); };
   C.stageParams = function (D, slots, autoBoss) {
     const stage = C.sOld(D), si = C.sOldI(D);   // 예전 단위(소수)
     const ch = C.stageChapter(si); const m = C.stageMult(stage); const hue = C.CHAPTER_HUE[ch];
@@ -210,6 +212,6 @@
     { const bs = C.bossStyle((stage - 30) / 70, stage); boss.hp = Math.round(boss.hp * bs.hp); boss.atk = Math.round(boss.atk * bs.atk); boss.basic = bs.basic; boss.roar = bs.roar; }
     const gate = C.isGate(D); if (gate) { const k = D > C.GATE.from ? C.GATE.k : 1; boss.hp = Math.round(boss.hp * k); boss.atk = Math.round(boss.atk * k); boss.gim = C.gimOf(D / C.GATE.every - 1);
       if (D % C.REV_GATE === 0) C.revBoss(boss, D); }
-    return { mode: 'stage', stage: D, mobs, boss, quota: C.KILL_QUOTA, maxMobs: C.maxMobs(slots), autoBoss: autoBoss !== false, chapter: ch, enrage: C.BOSS_ENRAGE, gate };
+    return { mode: 'stage', stage: D, mobs, boss, quota: C.KILL_QUOTA, maxMobs: C.maxMobs(slots), autoBoss: autoBoss !== false, chapter: ch, enrage: C.BOSS_ENRAGE, gate, critRes: C.critRes(D) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
