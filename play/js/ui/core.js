@@ -4,7 +4,7 @@ const C = RPG.C, G = RPG.G, F = RPG.Field;
 const SAVE_KEY = 'starband_save_v1';
 const $ = (s, el) => (el || document).querySelector(s);
 const byId = (id) => CHARS.find(c => c.id === id);
-const IMGV = '?v=1120d'; window.IMGV = IMGV;   // 도트 그림을 바꿀 때 올림 — 폰 브라우저가 옛 그림을 캐시해 두는 것 방지(2026-10-27)
+const IMGV = '?v=1204a'; window.IMGV = IMGV;   // 도트 그림을 바꿀 때 올림 — 폰 브라우저가 옛 그림을 캐시해 두는 것 방지(2026-10-27)
 const imgOf = (id) => 'img/char/h' + String(id).padStart(3, '0') + '.png' + IMGV + ((byId(id) || {}).star === 3 ? '&hd' : '');   // &hd = ★3 고화질 그림(격자 없는 원화형 도트, 330×440) → CSS에서 부드럽게 축소, ★1·★2는 또렷하게(픽셀) (2026-11-20)
 const fmt = (n) => C.fmt(n);
 const starStr = (n) => '★'.repeat(n);
