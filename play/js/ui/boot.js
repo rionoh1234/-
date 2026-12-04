@@ -8,6 +8,39 @@ function seasonCheck(old) {
   try { if (CLOUD.db && ACCT) CLOUD.db.doc('backup/season' + sn + '_' + id).set({ json, ts: Date.now(), maxClear: old.maxClear || 0 }).catch(() => { }); } catch (e) { }
   const s = G.newState(Date.now()); s.gifts = Object.assign({}, old.gifts || {}); return s;
 }
+// ---------- 업데이트 안내(2026-12-05 사용자 '업데이트하면 팝업처럼 업데이트 목록 정리해서') ----------
+// 게시할 때마다 맨 앞에 { v: index.html의 ?v= 번호, d: 날짜, items: [...] }를 추가. 계정 저장 S.pnV(마지막으로 본 번호)보다 새 항목만 한 번 보여 줌
+const PATCH_NOTES = [
+  { v: 522, d: '12/04~05', items: [
+    '새 지역 2곳: <b>침수된 신전</b> · <b>구름 위 폐허</b> (마왕의 성 다음, 지역 12곳) — 지금 스테이지의 지역 이름·심화 번호가 바뀔 수 있음',
+    '새 몬스터 8종: 들멧돼지 · 칼날매 · 수정 딱정벌레 · 동굴 아귀 · 산호 소라게 · 침수된 파수병 · 구름가오리 · 부유석 골렘',
+    '일러스트 교체: 미즈하 · 세이아 · 라이나 · 실비아 · 실피 · 제피라 · 하루',
+    '★3 궁극기 아이콘 20종 새로 그림',
+    '★3 지원 10명의 2번 스킬이 전투 시작부터 충전됨',
+    '조합 실패로 남는 영웅의 레벨·경험치·각성이 초기화되던 문제 수정',
+    '<b>치명타 개편</b>: 치명타 확률 상한(95%)과 초과분→치명타 피해 전환 삭제. 대신 적이 <b>치명 저항</b>을 가짐(스테이지 1000부터 100단계마다 1%p, 최대 90%) — 치명타 확률에서 그만큼 빠짐. 치명타 확률 강화는 최대 레벨 없음',
+    '<b>흡혈 옵션 삭제</b>: 장비의 흡혈 줄은 같은 등급의 <b>치명타 확률</b> 줄로 자동 변경, 수호 전용장비 옵션은 공격력으로. 이제 치유 없는 편성은 오래 버티기 어려움',
+    '골드 올인이 치명타 확률을 적 치명 저항을 넘어 100%가 될 때까지 먼저 올림',
+    '새 유물 <b>사냥꾼의 조준경</b>: 치명타 확률 +1%p / Lv (상한 없음)',
+    '업데이트하면 이 창으로 바뀐 내용을 알려 줌 · 게임을 켜 둔 동안 새 버전이 나오면 업데이트 알림',
+  ] },
+];
+const CUR_V = (() => { const sc = document.querySelector('script[src*="boot.js"]'); const m = sc && /[?&]v=(\d+)/.exec(sc.src); return m ? +m[1] : 0; })();
+const whenModalFree = (fn) => { const t = setInterval(() => { if ($('#modal').hidden) { clearInterval(t); fn(); } }, 500); };   // 보상 도착 등 다른 창이 닫힌 뒤에
+function showPatchNotes() {
+  const seen = S.pnV || 0, list = PATCH_NOTES.filter(n => n.v > seen && n.v <= (CUR_V || 1e9)); if (!list.length) return;
+  S.pnV = Math.max(seen, ...list.map(n => n.v)); save();
+  modal(`<h2>업데이트 내역</h2>${list.map(n => `<div class="tiny" style="margin:10px 0 4px">v${String(n.v).padStart(4, '0')} · ${n.d}</div><ul style="margin:0;padding-left:18px;line-height:1.55;font-size:13px">${n.items.map(x => `<li style="margin:4px 0">${x}</li>`).join('')}</ul>`).join('')}<button class="btn p" style="width:100%;margin-top:14px" id="pn-ok">확인</button>`);
+  $('#pn-ok').onclick = closeModal;
+}
+// 켜 둔 동안 새 버전이 게시되면 알림(앱으로 돌아올 때 · 10분마다). index.html의 ?v= 번호로 비교
+let verAsked = false;
+async function verCheck() {
+  if (verAsked || !CUR_V || document.hidden) return;
+  try { const t = await (await fetch('index.html?nv=' + Date.now(), { cache: 'no-store' })).text(); const m = /boot\.js\?v=(\d+)/.exec(t); if (!m || +m[1] <= CUR_V) return;
+    verAsked = true; whenModalFree(() => { modal(`<h2>새 버전이 있습니다</h2><div style="margin:8px 0 14px;font-size:13px;color:var(--fg2)">v${m[1]} 업데이트가 게시되었습니다. 진행은 저장한 뒤 다시 불러옵니다.</div><button class="btn p" style="width:100%" id="nv-go">지금 업데이트</button><button class="btn" style="width:100%;margin-top:8px" id="nv-later">나중에</button>`);
+      $('#nv-go').onclick = () => { save(); try { cloudSave(true); } catch (e) { } setTimeout(() => location.reload(), 800); }; $('#nv-later').onclick = closeModal; }); } catch (e) { }
+}
 async function boot() {
   $('#main').innerHTML = '<div class="card muted" style="margin-top:20px;text-align:center">불러오는 중…</div>';
   const sa = savedAcct();   // 로그인해 둔 기기는 연결을 더 오래 기다리고(12초), 그래도 안 되면 그 계정의 기기 저장으로 이어 함(ui/core.js offlineOpen) — 새 게임으로 떨어지지 않게
@@ -32,6 +65,8 @@ async function boot() {
   { const gifts = G.applyGifts(S, ACCT ? ACCT.id : ''); if (gifts.length) { save(); cloudSave(true); setTimeout(() => modal(`<h2>보상 도착</h2>${gifts.map(x => `<div class="tiny" style="margin:6px 0 4px">${x.gift.name}</div>${x.item ? eqCard(x.item, { noCmp: true }) : ''}${x.removed && x.removed.length ? `<div class="tiny" style="margin:0 0 6px">${x.removed.map(([nm, n]) => `${nm} −${n}`).join(' · ')}</div>` : ''}${x.items && x.items.length ? `<div class="eqbag">${x.items.map(it => eqCard(it, { small: true, noCmp: true })).join('')}</div>` : ''}${x.gift.pity ? `<div class="big"><span>지정 소환 +${x.gift.pity}</span></div>` : ''}${x.gift.gold || x.gift.crystal ? `<div class="big">${x.gift.gold ? `<span>+${fmt(x.gift.gold)} ${ico('gold')}</span>` : ''}${x.gift.crystal ? `<span>+${fmt(x.gift.crystal)} ${ico('crys')}</span>` : ''}</div>` : ''}`).join('')}`), 600); } }
   { const back = G.dupeRestore(S); if (back.length) { save(); cloudSave(true); setTimeout(() => modal(`<h2>중복 영웅 복구</h2><div class="hgrid" style="margin-top:8px">${back.map(([id]) => heroCard(id, { noParty: true })).join('')}</div>`), 900); } }
   setTab('battle');
+  if (fresh) S.pnV = CUR_V; else setTimeout(() => whenModalFree(showPatchNotes), 1500);   // 새로 시작한 계정엔 지난 내역을 보여 주지 않음
+  setInterval(verCheck, 600000);
   if (fresh) setTimeout(() => toast(migrated ? '새로 시작' : '사냥 시작!', 3600), 400);
   if (reset) setTimeout(() => toast('시즌 ' + C.SEASON + ' 시작 — 이전 기록은 보관됨', 4200), 400);
   if (adopted) setTimeout(() => toast('이 기기 진행 불러옴', 4200), 400);
@@ -40,7 +75,7 @@ async function boot() {
   window.addEventListener('resize', () => { if (onBattle()) BC.resize(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { BC.pause(); save(); cloudSave(true); }
-    else { cloudCheck(); const gap = (Date.now() - S.lastTs) / 60000; if (gap >= 1) checkIdle(); else S.lastTs = Date.now(); if (onBattle()) BC.start(); }
+    else { verCheck(); cloudCheck(); const gap = (Date.now() - S.lastTs) / 60000; if (gap >= 1) checkIdle(); else S.lastTs = Date.now(); if (onBattle()) BC.start(); }
   });
 }
 const start = () => boot();
