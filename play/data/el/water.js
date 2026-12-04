@@ -2,7 +2,7 @@
 (function (g) { g.SIG = g.SIG || {}; g.EXCLUSIVE = g.EXCLUSIVE || {};
 // ── 고유 스킬 · 소개 · 대사 ──
 Object.assign(g.SIG, {
-  59: { name: '룬 폭주', type: 'anthem', atk: 0.4, aspd: 0, skl: 2.4, dur: 7, postCdr: 2, cd: 14, desc: '금지된 룬을 아군에게 새겨 7초간 공격력 40%↑ · 스킬 피해 240%↑ + 아군 스킬 쿨 2초 감소',
+  59: { name: '룬 폭주', type: 'anthem', atk: 0.4, aspd: 0, skl: 2.4, dur: 7, postCdr: 2, cd: 14, full: 1, desc: '금지된 룬을 아군에게 새겨 7초간 공격력 40%↑ · 스킬 피해 240%↑ + 아군 스킬 쿨 2초 감소',
     intro: '금지된 룬을 몸에 새긴 마녀. 지울 방법은 본인도 모른다.', line: '이 문양이 빛나면… 도망쳐도 늦어.' },
   71: { name: '절대영도', type: 'timestop', r: 125, dur: 3.5, mult: 1.2, cd: 14, tr: { k: 'critslow', v: 0.4, grg: true, other: true }, desc: '주변 적을 3.5초 빙결 + 120% 피해 · 행동 불가에 걸린 적은 다른 속성 아군에게 치명타 피해를 40% 더 받음',
     intro: '눈보라를 지팡이 하나로 다루는 대마법사. 차가운 건 마법만이 아니다.', line: '움직이지 마. 아니, 움직일 수 없겠구나.' },

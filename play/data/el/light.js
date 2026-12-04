@@ -23,7 +23,7 @@ Object.assign(g.SIG, {
   122: { name: '심판의 사슬', type: 'multi', hits: 6, mult: 0.6, hVuln: 0.25, cd: 12, tr: { k: 'chain', v: 0.4, dur: 8 },
     desc: '빛 사슬로 이은 쌍낫으로 적 하나에 60% 피해 6연타 + 받는 피해 25%↑ · 사슬에 묶인 적은 다른 아군의 다음 스킬 1회를 치명타로 받고 피해도 +40%',
     intro: '교단의 이단 심문관. 심판은 짧고, 사슬은 길다.', line: '죄목은 나중에 읽어 줄게.' },
-  123: { name: '축복의 성가', type: 'anthem', atk: 0.35, aspd: 0, dur: 7, postCdr: 2, cd: 15,
+  123: { name: '축복의 성가', type: 'anthem', atk: 0.35, aspd: 0, dur: 7, postCdr: 2, cd: 15, full: 1,
     desc: '7초간 아군 전체 공격력 35%↑ + 아군 스킬 쿨 2초 감소',
     intro: '대성당 성가대의 대장. 그녀의 종소리가 울리면 지친 원정대가 다시 노래를 따라 부른다.', line: '다 같이, 한 번 더 크게!' },
 });
