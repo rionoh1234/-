@@ -10,6 +10,7 @@
     const sb = G.heroBonus(s, id); const eb = Object.assign({}, G.eqBonus(s)); const xb = G.exBonus(s, id); for (const k in xb) eb[k] = (eb[k] || 0) + xb[k];
     sb.cdmg = (sb.cdmg || 0) + 0.10 * G.relicLv(s, 'eye') + (eb.cdmg || 0); sb.cdr = (sb.cdr || 0) + 0.01 * G.relicLv(s, 'sand') + (eb.cdr || 0);
     for (const k of ['def', 'crit', 'aspd', 'heal', 'dr']) if (eb[k]) sb[k] = (sb[k] || 0) + eb[k];
+    sb.crit = (sb.crit || 0) + 0.01 * G.relicLv(s, 'scope');   // 유물 사냥꾼의 조준경
     // 상한 초과분 전환 (C.OVERFLOW): 치명타 확률 → 치명타 피해, 쿨타임 감소 → 스킬 피해, 받는 피해 감소 → 체력
     const O = C.OVERFLOW, up = s.up || {};
     const over = { crit: 0,   // 2026-12-04 치명 초과분 → 치피 전환 삭제(적 치명 저항으로 대체)

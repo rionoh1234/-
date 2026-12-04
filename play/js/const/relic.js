@@ -9,9 +9,10 @@
     hand: { name: '황금 손', icon: '🪙', per: 0.04, comp: true, max: 60, desc: '골드 획득 ×1.04 (복리, 최대 Lv60)', fmt: (lv) => '골드 +' + Math.round((Math.pow(1.04, lv) - 1) * 100) + '%' },
     eye: { name: '별의 눈', icon: '👁️', per: 0.10, desc: '치명타 피해 +10%p (상한 없음)', fmt: (lv) => '치명타 피해 +' + Math.round(lv * 10) + '%p' },
     sand: { name: '시간의 모래', icon: '⏳', per: 0.01, max: 40, desc: '스킬 쿨타임 -1% (최대 -40%)', fmt: (lv) => '쿨타임 -' + lv + '%' },
+    scope: { name: '사냥꾼의 조준경', icon: '🎯', per: 0.01, desc: '치명타 확률 +1%p (상한 없음)', fmt: (lv) => '치명타 확률 +' + lv + '%p' },   // 2026-12-05 사용자 '유물에도 치확' — 적 치명 저항(C.critRes)을 넘는 용도. 1%p ≈ 별의 눈 1레벨(치피 +10%p)과 같은 값(실제 치확 50%·치피 558% 기준)
     scythe: { name: '수확자의 낫', icon: '💀', per: 0.05, desc: '보스에게 주는 피해 +5%', fmt: (lv) => '보스 피해 +' + Math.round(lv * 5) + '%' },
   };
-  C.RELIC_KEYS = ['crown', 'aegis', 'hand', 'eye', 'sand', 'scythe'];
+  C.RELIC_KEYS = ['crown', 'aegis', 'hand', 'eye', 'scope', 'sand', 'scythe'];
   C.relicCost = function (key, lv) { return Math.round(10 * Math.pow(1.12, lv)); };
   C.SSHARD_STAGE = 10;      // 100스테이지 이후 보스 스테이지 첫 클리어 시
   C.SSHARD_DG = function (lv) { return 3 + lv; };   // 던전 레벨 첫 클리어 시

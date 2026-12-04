@@ -673,7 +673,7 @@ function renderUpgrades() {
 function renderRelics() {
   const p = $('#relicpanel'); if (!p) return;
   const ss = S.sshard || 0; const open = !!fold.relic; p.classList.toggle('open', open);
-  const RI = { crown: 'crown', aegis: 'shield', hand: 'hand', eye: 'eye', sand: 'sand', scythe: 'scythe' };
+  const RI = { crown: 'crown', aegis: 'shield', hand: 'hand', eye: 'eye', scope: 'mark', sand: 'sand', scythe: 'scythe' };
   p.innerHTML = `<div class="phead"><h3 class="fold" id="relic-tg">유물<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></h3><span class="pw num">보유 <b>${fmt(ss)}</b>${ico('ssh')}</span></div>` + (!open ? '' : C.RELIC_KEYS.map(k => {
     const r = C.RELICS[k], lv = G.relicLv(S, k), c = G.relicCost(S, k);
     return `<div class="uprow relic"><div class="t"><b><svg><use href="#i-${RI[k] || 'ssh'}"/></svg>${r.name} <span class="lvl num">Lv.${lv}</span></b><span class="val num">${r.fmt(lv)}</span></div>
