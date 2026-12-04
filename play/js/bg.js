@@ -124,6 +124,8 @@
     c7: { src: 'img/bg/c7.jpg', mode: 'full' },
     c8: { src: 'img/bg/c8.jpg', mode: 'full' },
     c9: { src: 'img/bg/c9.jpg', mode: 'full' },
+    c10: { src: 'img/bg/sunken_temple.jpg', mode: 'full' },   // 침수된 신전(2026-12-04)
+    c11: { src: 'img/bg/sky_ruins.jpg', mode: 'full' },       // 구름 위 폐허(2026-12-04)
     c2: { src: 'img/bg/c2.jpg', mode: 'full' },
     t_fire: { src: 'img/bg/t_fire.jpg', mode: 'band', gnd: ['#371b1e', '#452225', '#291416', '#53292d'] },
     t_water: { src: 'img/bg/t_water.jpg', mode: 'band', gnd: ['#4f7fb0', '#639fdc', '#3b5f84', '#77bfff'] },
@@ -213,7 +215,7 @@
 
   const CACHE = {};
   function keyOf(p) { if (p.mode === 'dungeon' && p.kind === 'xp') return 't_wind';   // 수련의 숲 = 질풍의 시련 그림(2026-10-30 사용자 선택)
-    if (p.mode === 'dungeon' && p.kind && p.kind.startsWith('t_')) return p.kind; if (p.mode === 'dungeon' && p.kind && THEMES[p.kind]) return p.kind; return 'c' + ((p.chapter || 0) % 10); }
+    if (p.mode === 'dungeon' && p.kind && p.kind.startsWith('t_')) return p.kind; if (p.mode === 'dungeon' && p.kind && THEMES[p.kind]) return p.kind; return 'c' + ((p.chapter || 0) % 12); }
   function setH(h) { if (h === H) return; H = h; for (const k in CACHE) delete CACHE[k]; for (const k in PIC_IMG) { const im = PIC_IMG[k]; if (im.complete && im.naturalWidth) { try { const c = picCanvas(k, im); if (c) CACHE[k + '#pic'] = c; } catch (e) { } } } }
   g.RPG.BG = { W, get H() { return H; }, setH, get(p) {
     const k = keyOf(p || {}); const P = PIC[k];

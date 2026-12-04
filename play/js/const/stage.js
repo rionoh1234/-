@@ -66,6 +66,15 @@
     sage: { hp: 0.8, atk: 1.35, def: 0.7, spd: 1.0, elem: 'wind', ranged: true },
     shade_beast: { hp: 1.4, atk: 1.2, def: 1.1, spd: 0.9, elem: 'dark' },
     mecha: { hp: 0.85, atk: 1.15, def: 0.8, spd: 1.05, elem: 'light', ranged: true },
+    // 2026-12-04 새 몹 8종(GPT 도트, art/fields-and-monsters 브랜치)
+    wild_boar: { hp: 1.4, atk: 1.2, def: 1.1, spd: 0.9, elem: 'wind' },
+    blade_hawk: { hp: 0.9, atk: 1.1, def: 0.8, spd: 1.25, elem: 'wind' },
+    crystal_beetle: { hp: 1.8, atk: 0.9, def: 1.6, spd: 0.7, elem: 'light' },
+    cave_angler: { hp: 0.8, atk: 1.35, def: 0.7, spd: 1.0, elem: 'dark', ranged: true },
+    coral_hermit: { hp: 1.8, atk: 0.9, def: 1.6, spd: 0.7, elem: 'water' },
+    sunken_sentinel: { hp: 1.4, atk: 1.2, def: 1.1, spd: 0.9, elem: 'water' },
+    cloud_ray: { hp: 0.9, atk: 1.1, def: 0.8, spd: 1.25, elem: 'wind' },
+    ruin_golem: { hp: 1.8, atk: 0.9, def: 1.6, spd: 0.7, elem: 'light' },
   };
   C.BOSS_TYPES = {
     dragon: { hp: 1.0, atk: 1.0, def: 1.2, spd: 1.0, elem: 'fire' },
@@ -88,24 +97,26 @@
   // 보스 배율: 초반엔 몹의 7배, 100스테이지엔 22배
   C.bossHpMult = function (stage) { return 7 + 0.15 * Math.min(100, stage); };
   C.bossAtkMult = function (stage) { return 1.4 + 0.008 * Math.min(100, stage); };
-  C.CHAPTER_NAME = ['초원의 들판', '고블린 숲', '잊혀진 묘지', '늑대 협곡', '거미 동굴', '독버섯 습지', '유령 저택', '바위 요새', '오크 전장', '마왕의 성'];
+  C.CHAPTER_NAME = ['초원의 들판', '고블린 숲', '잊혀진 묘지', '늑대 협곡', '거미 동굴', '독버섯 습지', '유령 저택', '바위 요새', '오크 전장', '마왕의 성', '침수된 신전', '구름 위 폐허'];   // 2026-12-04 10·11 추가(배경 sunken_temple·sky_ruins)
   C.CHAPTER_MOBS = [   // 지역별 몹 풀(5~8종)
-    ['slime', 'goblin', 'bat', 'bandit', 'gob_archer', 'jelly'],
+    ['slime', 'goblin', 'bat', 'bandit', 'gob_archer', 'jelly', 'wild_boar', 'blade_hawk'],
     ['goblin', 'wolf', 'mushroom', 'gob_spear', 'shaman', 'man_plant', 'druid'],
     ['skeleton', 'bat', 'ghost', 'skel_archer', 'reaper', 'wraith', 'skel_mage', 'skel_knight'],
     ['wolf', 'goblin', 'spider', 'frost_wolf', 'barbarian', 'scorpion', 'assassin'],
-    ['spider', 'bat', 'skeleton', 'red_spider', 'viper', 'gargoyle'],
+    ['spider', 'bat', 'skeleton', 'red_spider', 'viper', 'gargoyle', 'crystal_beetle', 'cave_angler'],
     ['mushroom', 'slime', 'spider', 'jelly', 'vine', 'red_mush', 'treant', 'sage'],
     ['ghost', 'darkmage', 'skeleton', 'wraith', 'dark_priest', 'shadow', 'fallen_priest', 'ice_spirit'],
     ['golem', 'orc', 'eye', 'ice_golem', 'crystal_golem', 'iron_skel', 'mecha', 'seraph'],
     ['orc', 'wolf', 'darkmage', 'hill_orc', 'barbarian', 'mercenary', 'imp', 'dancer', 'blade'],
     ['darkmage', 'eye', 'golem', 'hell_knight', 'demon_slime', 'abyss_eye', 'dark_bishop', 'shade_beast', 'fire_spirit', 'old_mage'],
+    ['coral_hermit', 'sunken_sentinel', 'jelly', 'slime', 'ghost', 'wraith', 'ice_spirit'],   // 침수된 신전
+    ['cloud_ray', 'ruin_golem', 'gargoyle', 'seraph', 'imp', 'bat', 'mecha'],   // 구름 위 폐허
   ];
   // 지역 보스: 심화 단계마다 돌아가며 등장
-  C.CHAPTER_BOSS = [['dragon', 'tree_giant'], ['titan', 'troll'], ['lich', 'archmage'], ['ice_dragon', 'troll'], ['abyss_lord', 'hive_eye'], ['tree_giant', 'titan'], ['frost_queen', 'lich'], ['judge', 'war_angel'], ['lava_giant', 'dragon'], ['demonlord', 'hell_lord', 'fallen_angel']];
+  C.CHAPTER_BOSS = [['dragon', 'tree_giant'], ['titan', 'troll'], ['lich', 'archmage'], ['ice_dragon', 'troll'], ['abyss_lord', 'hive_eye'], ['tree_giant', 'titan'], ['frost_queen', 'lich'], ['judge', 'war_angel'], ['lava_giant', 'dragon'], ['demonlord', 'hell_lord', 'fallen_angel'], ['ice_dragon', 'frost_queen'], ['war_angel', 'titan']];
   C.chapterBoss = function (ch, loop) { const b = C.CHAPTER_BOSS[ch]; return Array.isArray(b) ? b[(loop || 0) % b.length] : b; };
-  C.CHAPTER_HUE = [0, 40, 200, 100, 280, 320, 180, 60, 140, 240];
-  C.CHAPTER_GROUND = ['#2f4a2a', '#2a4030', '#3a3a46', '#4a3e30', '#2e2a3e', '#2f3d2a', '#33304a', '#4a4440', '#4a3a2a', '#3a2a3e'];
+  C.CHAPTER_HUE = [0, 40, 200, 100, 280, 320, 180, 60, 140, 240, 190, 260];
+  C.CHAPTER_GROUND = ['#2f4a2a', '#2a4030', '#3a3a46', '#4a3e30', '#2e2a3e', '#2f3d2a', '#33304a', '#4a4440', '#4a3a2a', '#3a2a3e', '#2c3c3e', '#5a5470'];
   // 고층 적 성장(2026-10-29): STAGE_S3 스테이지부터 STAGE_G3로 완만하게 — 고층에서 골드 강화 비용(레벨당 9%)이 적 성장을 못 따라가 등반이 멈추던 문제
   C.STAGE_S3 = +(T.ss3) || 400; C.STAGE_G3 = +(T.sg3) || 1.0155;   // 시뮬(9주, 하루 60분, 3시드): 1.0155 → 3~9주차 주당 82~389(최소 하루 11.7), 1.016 → 9주차 주당 40까지 하락, 1.0125 이하 → 하루 60(시간 상한)으로 폭주
   C.stageMult = function (s) { if (s <= 100) return Math.pow(C.STAGE_G, s - 1); const a = Math.min(s, C.STAGE_S3) - 100, b = Math.max(0, s - C.STAGE_S3); return Math.pow(C.STAGE_G, 99) * Math.pow(C.STAGE_G2, a) * Math.pow(C.STAGE_G3, b); };
@@ -113,8 +124,8 @@
   C.LV_ENEMY_DIV = +(T.led) || 8;
   C.lvEnemy = function (s) { return C.lvMult ? C.lvMult(Math.min(C.LV_CAP ? C.LV_CAP[3] : 1, 1 + s / C.LV_ENEMY_DIV)) : 1; };
   const _sm = C.stageMult; C.stageMult = function (s) { return _sm(s) * C.lvEnemy(s); };
-  C.stageChapter = function (s) { return Math.floor((s - 1) / 10) % 10; };   // 지역(몹·보스·배경) 인덱스 0~9
-  C.stageLoop = function (s) { return Math.floor((s - 1) / 100); };          // 심화 단계 0,1,2…
+  C.stageChapter = function (s) { return Math.floor((s - 1) / 10) % C.CHAPTER_NAME.length; };   // 지역(몹·보스·배경) 인덱스 0~11
+  C.stageLoop = function (s) { return Math.floor((s - 1) / (10 * C.CHAPTER_NAME.length)); };   // 심화 단계 0,1,2… (지역 한 바퀴마다)
   // 스테이지 ×10(2026-11-18, 사용자 '스테이지를 1000·2000개씩 올라가게', '물리적으로 쭉쭉', '무조건 한 층에 보스 하나 · 모두 지금 크기 보스'):
   // 저장값 S.stage·S.maxClear는 새 단위(예전의 10배). 난이도·보상 공식은 예전 단위 C.sOld(D) = D/10(소수)로 계산 → 스테이지당 적 성장이 1/10.
   // 스테이지마다 잡몹 2마리 + 보스(예전 크기), 보스 보상은 1/10(보스가 10배 자주 나옴), 관문·인장·개방 조건은 새 단위로 ×10

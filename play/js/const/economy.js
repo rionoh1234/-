@@ -64,10 +64,10 @@
   C.towerGoldStage = function (floor) { const n = C.TOWER_EASE.n, top = 60 + Math.floor(n / 2); return floor < n ? Math.round(30 + (top - 30) * (floor - 1) / (n - 1)) : 60 + Math.floor(floor / 2); };   // 골드 기준 스테이지: 완화한 층(1~n-1)은 난이도에 맞춰 30스테이지 → n층 기준까지 직선(안 그러면 30스테이지에 60스테이지분 골드가 한꺼번에 들어옴)
   C.towerReward = function (floor) { const r = { crystal: C.gem(100 + floor * 5), gold: C.stageGold(C.towerGoldStage(floor)) * 6, sshard: 3 + Math.floor(floor / 6) }; r['u_' + C.ELEMS[(floor - 1) % 5]] = 2 + Math.floor(floor / 10); if (floor % C.TOWER_SEAL === 0) r.seal = 1; return r; };   // 증가율을 절반(3%)으로 낮추면서 같은 난이도에 층 번호가 약 2배가 되므로 층당 보상 기울기도 절반   // 층마다 속성 순환
   C.towerParams = function (floor, slots) {
-    const ch = (floor - 1) % 10; const m = C.towerMult(floor); const hue = C.CHAPTER_HUE[ch];
+    const ch = (floor - 1) % C.CHAPTER_NAME.length; const m = C.towerMult(floor); const hue = C.CHAPTER_HUE[ch];
     const B = C.TOWER_BOSS || C.STAGE_BOSS;
     const mobs = C.CHAPTER_MOBS[ch].map(t => { const mm = C.makeMob(t, m, false); mm.hue = hue; mm.hp = Math.round(mm.hp * B.mobHp); mm.atk = Math.round(mm.atk * B.mobAtk); return mm; });
-    const boss = C.makeMob(C.chapterBoss(ch, Math.floor((floor - 1) / 10)), m * 1.1, true, 60 + floor); boss.hue = hue; boss.hp = Math.round(boss.hp * B.hp); boss.atk = Math.round(boss.atk * B.atk);
+    const boss = C.makeMob(C.chapterBoss(ch, Math.floor((floor - 1) / C.CHAPTER_NAME.length)), m * 1.1, true, 60 + floor); boss.hue = hue; boss.hp = Math.round(boss.hp * B.hp); boss.atk = Math.round(boss.atk * B.atk);
     { const bs = C.bossStyle(1, floor * 1.4); boss.hp = Math.round(boss.hp * bs.hp); boss.atk = Math.round(boss.atk * bs.atk); boss.basic = bs.basic; boss.roar = bs.roar; }
     if (floor % 10 === 0) boss.gim = C.gimOf(floor / 10 - 1);   // 10층마다 기믹 보스(장벽 → 철갑 → 격분)
     return { mode: 'tower', stage: floor, mobs, boss, quota: 12, maxMobs: C.maxMobs(slots) + 1, autoBoss: true, chapter: ch, enrage: C.BOSS_ENRAGE };
