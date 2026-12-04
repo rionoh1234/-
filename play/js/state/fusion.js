@@ -43,7 +43,7 @@
     let r = rng() * tot, pick = pool[pool.length - 1];
     for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { pick = pool[i]; break; } }
     const keep = ids[Math.floor(rng() * ids.length)], ok = rng() < (C.FUSION_RATE[base.star] || 1);
-    const kept = ok ? null : { lb: s.heroes[keep].lb, shards: s.heroes[keep].shards, slv: s.heroes[keep].slv };
+    const kept = ok ? null : Object.assign({}, s.heroes[keep], { n: 0 });   // 실패해 남는 영웅은 레벨·경험치·각성까지 그대로(2026-12-04, 예전엔 lb·shards·slv만 남겨 키운 것이 초기화됨)
     ids.forEach(id => fuseTake(s, id));
     G.ensureUsh(s)[base.elem] -= G.fuseCost(s, base.star, base.elem); s.stats.fusions++;
     if (ok) { const sl = (C.FUSION_SEAL || {})[base.star] || 0; if (sl) { s.seal = (s.seal || 0) - sl; s.fz = s.fz || {}; s.fz[base.elem] = (s.fz[base.elem] || 0) + 1; } }   // 인장은 성공했을 때만 소모
