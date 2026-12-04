@@ -661,6 +661,9 @@ function renderUpgrades() {
   $('#up-tg').onclick = () => { setFold('up', !open); renderUpgrades(); };
   $('#up-allin').onclick = () => {
     const before = G.partyPower(S); let n = 0, guard = 0;
+    { const ids = G.activeParty(S); const lo = ids.length ? Math.min(...ids.map(id => G.heroStats(S, id).crit)) : 1;   // 2026-12-04 사용자 '골드 올인으로 치확도': 출전 영웅 중 가장 낮은 치명타 확률이 적 치명 저항을 넘어 100%가 될 때까지 치명타 확률부터
+      let need = Math.ceil((1 + C.critRes(BC.curStage()) - lo) / C.UP.crit.step * 100 - 1e-9);
+      while (need-- > 0 && guard++ < 5000) { const c = G.upCost(S, 'crit', 1); if (!c.n || S.gold < c.cost) break; G.upgrade(S, 'crit', 1); n++; } }
     while (guard++ < 5000) { const c = ['atk', 'hp', 'def'].map(k => ({ k, c: G.upCost(S, k, 1) })).filter(x => x.c.n > 0).sort((a, b) => a.c.cost - b.c.cost)[0]; if (!c || S.gold < c.c.cost) break; G.upgrade(S, c.k, 1); n++; }
     if (n) { save(); renderTop(); renderUpgrades(); if (BC.st) BC.rebuild(true); } else toast('강화할 골드가 부족합니다');   // 성공 알림은 가운데 전투력 표시(powerCheck)로 대체(2026-11-02 사용자)
   };
