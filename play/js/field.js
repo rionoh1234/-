@@ -79,7 +79,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
       kind: 'hero', uid: src.uid, id: src.id, name: src.name, elem: src.elem, role: src.role, star: src.star, img: src.img, isMain: i === 0, idx: i,
       x: 110 + i * 2, y: (162 + (i - 2) * 28) * KY(), hp: src.hp, maxHp: src.hp, atk: src.atk, def: src.def, spd: src.spd, range: src.range,
       crit: src.crit || 0.05, cdmg: src.cdmg || 1.5, aspd: src.aspd || 1, healBonus: src.healBonus || 0, dr: src.dr || 0, bossDmg: src.bossDmg || 0, skillAmp: src.skillAmp || 0, basicAmp: src.basicAmp || 0, ultAmp: src.ultAmp || 0, ls: src.ls || 0, moveSpd: 85,
-      skills: src.skills.map(s => Object.assign({}, s, { ready: s.grant ? 0 : s.cd * (s.ult ? 0.6 : 0.4) })), atkCd: 0.2 + i * 0.1, facing: 1, dead: false, regenT: 0,
+      skills: src.skills.map(s => Object.assign({}, s, { ready: (s.grant || s.full) ? 0 : s.cd * (s.ult ? 0.6 : 0.4) })), atkCd: 0.2 + i * 0.1, facing: 1, dead: false, regenT: 0,
       b: { atk: 0, atkT: 0, def: 0, defT: 0, aspd: 0, aspdT: 0, slowT: 0, burn: 0, burnT: 0, burnTick: 0, stunT: 0, tauntT: 0, vuln: 0, vulnT: 0, hot: 0, hotT: 0, hotTick: 0, comboT: 0, blindT: 0, bleed: 0, bleedT: 0, bleedTick: 0 },
       shield: 0, shieldT: 0, reflect: 0,
     };
@@ -506,7 +506,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     st.params = params; st.kills = 0; st.boss = null; st.mobs = []; st.projs = []; st.phase = params.mode === 'raid' ? 'boss' : 'hunt'; st.t = 0; st.spawnT = 1.2;
     // 새 스테이지: 영웅은 왼쪽 밖에서 다시 입장(렌더러가 gen 변화를 보고 잠깐 암전), 적은 잠시 뒤 오른쪽에서
     for (const h of st.heroes) { h.hp = h.maxHp; h.dead = false; h.dmgOut = 0; h.b.burnT = 0; h.b.slowT = 0; h.b.stunT = 0; h.shield = 0; if (h.off != null) { h.x = -20 - h.off * 0.6; h.y = h.homeY; h.facing = 1; }
-      for (const k of h.skills) k.ready = k.grant ? 0 : k.cd; }   // 2026-11-24 사용자 '새 층이면 스킬을 0부터 다시 채우게' — 이전 스테이지 쿨 이어받지 않음(전투 처음 입장도 같음). 파훼 지원 궁극기(grant)만 예전처럼 준비 상태
+      for (const k of h.skills) k.ready = (k.grant || k.full) ? 0 : k.cd; }   // 2026-11-24 사용자 '새 층이면 스킬을 0부터 다시 채우게' — 이전 스테이지 쿨 이어받지 않음(전투 처음 입장도 같음). 파훼 지원 궁극기(grant)만 예전처럼 준비 상태
     st.frontX = 120; st.gen = (st.gen || 0) + 1; st.fx = []; st.texts = [];
     if (params.mode === 'raid') spawnBoss(st);
   }
