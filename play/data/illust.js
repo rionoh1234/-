@@ -29,7 +29,7 @@
   80: { src: 'img/illust/h080b.jpg', zoom: 1.15, y: 13, face: [51, 16.5, 13] },  // 대수림의 여왕 실비아 (구 실반) (2026-11-17 교체 — 녹갈 머리·사슴뿔·잎 화관·흰 모피·나무껍질 갑옷, 사용자 원본, 이전 img/illust_prev/h080_v1.jpg)
   75: { src: 'img/illust/h075s.jpg', zoom: 1.15, y: 12, face: [53, 18, 8.5] },  // 검귀 닉스 (2026-11-22 교체 — 흑발 후드·여우 가면·보라 카타나, 이전 img/illust/h075b.jpg 게시본에서 삭제)
   102: { src: 'img/illust/h102.jpg', zoom: 1.45, y: 10, face: [46, 17.5, 9] },  // 빙하 군주 글라시아 (전신)
-  103: { src: 'img/illust/h103.jpg', zoom: 1.2, y: 12, face: [57, 14, 9], ar: 1.333 },  // 해일 검성 미즈하
+  103: { src: 'img/illust/h103s.jpg', zoom: 1.15, y: 16, face: [54, 23, 12.5] },  // 해일 검성 미즈하 (2026-12-04 교체 — 검은 포니테일·청백 기모노 갑주·곡도, 사용자 원본 1024×1536, 이전 img/illust/h103.jpg)
   104: { src: 'img/illust/h104s.jpg', zoom: 1.15, y: 12, face: [52, 13, 8.5] },  // 바람 정령사 실피 (2026-11-22 교체 — 두건·덩굴 지팡이·요정, 이전 img/illust/h104.jpg 게시본에서 삭제)
   105: { src: 'img/illust/h105.jpg', zoom: 1.2, y: 16, face: [55, 23, 10], ar: 1.333 },  // 창공 지휘관 제피라 (2026-10-26 새 화풍 기준판, 이전 img/illust_prev/h105_v1.jpg)
   108: { src: 'img/illust/h108s.jpg', zoom: 1.15, y: 12, face: [62, 21.5, 8.5] },  // 화산 수문장 마그나 (2026-11-22 교체 — 건틀릿·방패, 이전 img/illust/h108.jpg 게시본에서 삭제)
