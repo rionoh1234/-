@@ -52,14 +52,15 @@
     return mob;
   };
   // 허수아비(2026-11-23 사용자 '편성끼리 전투력 비교'): 보상 없음·공격 안 함·죽지 않음(레이드처럼 raid 모드), DUMMY_TIME초 동안 준 피해를 잼.
-  //   방어력·보스 판정은 지금 최고 스테이지 보스와 같게(보스 피해 옵션 반영), 기믹·격노 없음. elem = 허수아비 속성(null = 무속성 — 상성 없음)
+  //   보스 판정(보스 피해 옵션 반영)은 그대로, 기믹·격노 없음. elem = 허수아비 속성(null = 무속성 — 상성 없음)
+  //   2026-12-06 사용자 '허수아비는 그냥 방어력 1이어야지': 방어 1·치명 저항 0으로 고정(예전엔 최고 스테이지 보스 방어 — 기록이 실력보다 높으면 딜러 피해가 0%로 나옴)
   C.DUMMY_TIME = 60;
-  C.dummyParams = function (maxClear, slots, elem) {
-    const p = C.stageParams(Math.max(1, maxClear), slots, true);
-    const b = Object.assign({}, p.boss, { id: 'dummy', name: '허수아비', elem: elem || null, atk: 0, skills: [], basic: 0, roar: 0 }); delete b.gim; b.hp = Math.max(1e30, b.hp * 1e6);
-    return { mode: 'raid', dummy: true, stage: p.stage, mobs: [], boss: b, quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.DUMMY_TIME, chapter: p.chapter };
+  C.dummyParams = function (_, slots, elem) {
+    const p = C.stageParams(1, slots, true);
+    const b = Object.assign({}, p.boss, { id: 'dummy', name: '허수아비', elem: elem || null, atk: 0, def: 1, skills: [], basic: 0, roar: 0, hp: 1e300 }); delete b.gim;
+    return { mode: 'raid', dummy: true, stage: p.stage, mobs: [], boss: b, quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.DUMMY_TIME, chapter: p.chapter, critRes: 0 };
   };
-  C.raidParams = function (week) { return { mode: 'raid', stage: 30, mobs: [], boss: C.raidBoss(week), quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.RAID_TIME, chapter: 9 }; };
+  C.raidParams = function (week) { return { mode: 'raid', stage: 30, mobs: [], boss: C.raidBoss(week), quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.RAID_TIME, chapter: 9, critRes: 0 }; };   // 레이드도 고정 보스라 치명 저항 없음(예전엔 최고 기록 기준 최대 90%)
   C.raidReward = function (dmg, elem) {
     // 피해 자릿수(1e4 초과분) d에 비례, 상한 없음. 12/05 사용자 '312m(1e41) 쳤는데 100다이아도 안 줌' → 한 자릿수 = 보석 던전 10레벨(적 ×1.025^100 ≈ 피해 1자릿수)에 맞춤:
     //   1e41이면 보석 570(보석 던전 Lv364 = 561)·승급석 375(시련 Lv364 = 369)·별의 파편 76

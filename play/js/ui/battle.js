@@ -46,7 +46,7 @@ const BC = {
     const slots = G.slots(S);
     if (this.ctx.kind === 'tower') return C.towerParams(this.ctx.floor, slots);
     if (this.ctx.kind === 'raid') return C.raidParams(S.raid.week || 0);
-    if (this.ctx.kind === 'dummy') return C.dummyParams(Math.min(S.maxClear, S.stage), slots, this.ctx.el);   // 2026-12-06 지금 싸우는 단계 기준(v0529로 최고 기록 44,901이 실력보다 높아져 방어가 1e15배 — 라이나 피해 0%로 나옴)
+    if (this.ctx.kind === 'dummy') return C.dummyParams(0, slots, this.ctx.el);   // 방어 1 고정(const/dungeon.js)
     if (this.ctx.kind === 'dungeon') return C.dungeonParams(this.ctx.dkind, this.ctx.level, slots);
     return C.stageParams(this.curStage(), slots, S.autoBoss !== false);
   },
