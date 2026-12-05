@@ -8,7 +8,7 @@ function renderChallenge(m) {
   const now = Date.now(); G.refill(S, now);
   const dgOn = G.dgUnlocked(S); const endOn = S.maxClear >= 30 * C.STAGE_DISP;
   const f = S.tower.floor + 1; const tr = C.towerReward(f);
-  const boss = C.raidBoss(S.raid.week || 0, C.sOld(S.maxClear)); const bossName = (MOBS.find(x => x.id === boss.id) || {}).name;
+  const boss = C.raidBoss(S.raid.week || 0); const bossName = (MOBS.find(x => x.id === boss.id) || {}).name;
   const sw = G.sweepable(S);
   const DI = { gold: 'pick', crys: 'crys', xp: 'book', soul: 'altar', equip: 'est', t_fire: 'flame', t_water: 'spark', t_wind: 'spark', t_light: 'spark', t_dark: 'spark' };
   const msS = (ms) => { const mm = Math.ceil(ms / 60000); return mm >= 60 ? Math.floor(mm / 60) + '시간 ' + (mm % 60) + '분' : mm + '분'; };
@@ -24,12 +24,12 @@ function renderChallenge(m) {
   const RES = ['gold', 'crys', 'xp', 'soul', 'equip'], TRI = C.DG_KINDS.filter(k => k.startsWith('t_'));
   const grp = (id, title, ks) => { const n = ks.reduce((a, k) => a + (S.dg[k].lv ? S.dg[k].t : 0), 0); return `<div class="dgg"><div class="dggh"><b>${title}</b><button class="btn s ${n ? 'on' : ''}" data-gsweep="${id}" ${n ? '' : 'disabled'}>소탕 ×1</button></div>${ks.map(row).join('')}</div>`; };
   const est = C.DG_KINDS.reduce((a, k) => { const t = S.dg[k]; if (t.lv && t.t) { const r = C.dungeonReward(k, t.lv); a.gold += (r.gold || 0) * t.t; a.crystal += (r.crystal || 0) * t.t; a.estone += (r.estone || 0) * t.t; a.xstone += (r.xstone || 0) * t.t; for (const u of C.U_KEYS) if (r[u]) a[u] = (a[u] || 0) + r[u] * t.t; } return a; }, { gold: 0, crystal: 0, estone: 0, xstone: 0 });
-  if (S.raid.best && S.raid.t) { const r = C.raidReward(S.raid.best, boss.hp, boss.elem); est.crystal += r.crystal * S.raid.t; for (const u of C.U_KEYS) if (r[u]) est[u] = (est[u] || 0) + r[u] * S.raid.t; }
+  if (S.raid.best && S.raid.t) { const r = C.raidReward(S.raid.best, boss.elem); est.crystal += r.crystal * S.raid.t; for (const u of C.U_KEYS) if (r[u]) est[u] = (est[u] || 0) + r[u] * S.raid.t; }
   const anim = dgAnim ? 'anim' : ''; dgAnim = false;
   m.innerHTML = `<h2>던전 · 도전</h2>
     <div class="dgban raid ${anim} ${endOn ? '' : 'locked'}"><div class="art" style="background-image:url(img/dg/raid.jpg)"></div><img class="boss" src="img/mob/${boss.id}.png" alt="">
       <div class="info"><span class="ttl">주간 레이드</span><b>${bossName}</b><div class="tk num">${ticketPips(S.raid.t)}<span>${S.raid.best ? '최고 ' + fmt(S.raid.best) : ''}</span></div></div>
-      <div class="acts">${endOn ? `<button class="btn s ${S.raid.t > 0 ? 'p' : ''}" id="raid-go" ${S.raid.t > 0 ? '' : 'disabled'}>도전<span class="cost">${C.RAID_TIME}초</span></button><button class="btn s ${S.raid.best && S.raid.t ? 'on' : ''}" id="raid-sweep" ${S.raid.best && S.raid.t ? '' : 'disabled'}>소탕<span class="cost">${S.raid.best ? rewardTxt(C.raidReward(S.raid.best, boss.hp, boss.elem)) : '-'}</span></button>` : `<span class="lk num">${30 * C.STAGE_DISP}스테이지</span>`}</div></div>
+      <div class="acts">${endOn ? `<button class="btn s ${S.raid.t > 0 ? 'p' : ''}" id="raid-go" ${S.raid.t > 0 ? '' : 'disabled'}>도전<span class="cost">${C.RAID_TIME}초</span></button><button class="btn s ${S.raid.best && S.raid.t ? 'on' : ''}" id="raid-sweep" ${S.raid.best && S.raid.t ? '' : 'disabled'}>소탕<span class="cost">${S.raid.best ? rewardTxt(C.raidReward(S.raid.best, boss.elem)) : '-'}</span></button>` : `<span class="lk num">${30 * C.STAGE_DISP}스테이지</span>`}</div></div>
     <div class="dgban tower ${anim} ${endOn ? '' : 'locked'}"><div class="art" style="background-image:url(img/dg/tower.jpg)"></div><svg class="tico"><use href="#i-tower"/></svg>
       <div class="info"><span class="ttl">무한의 탑</span><b class="num">${S.tower.floor}층</b><div class="tk num"><span>${f}층 ${rewardTxt(tr)}</span>${f % 10 === 0 ? ` <button class="lbtag gim ${C.gimOf(f / 10 - 1)}" data-gim="${C.gimOf(f / 10 - 1)}">${C.GIM_KR[C.gimOf(f / 10 - 1)]}<i></i></button>` : ''}</div></div>
       <div class="acts">${endOn ? `<button class="btn s p" id="tower-go">${f}층 도전</button>` : `<span class="lk num">${30 * C.STAGE_DISP}스테이지</span>`}</div></div>
@@ -63,8 +63,8 @@ function srcRows(key) {
   rows.push({ name: `속성의 시련 · ${EN}`, val: !dgOn ? `${C.DG_UNLOCK}스테이지 개방` : !tn ? `${EN} 영웅 없음` : t.lv ? `Lv.${t.lv} 소탕 +${C.dungeonReward('t_' + E, t.lv)[uk]}` : `Lv.1 +${C.dungeonReward('t_' + E, 1)[uk]}`, off: !dgOn || !tn, go: 'challenge' });
   let f = S.tower.floor + 1; while (C.ELEMS[(f - 1) % 5] !== E) f++;
   rows.push({ name: '무한의 탑', val: endOn ? `${f}층 +${C.towerReward(f)[uk]}` : `${30 * C.STAGE_DISP}스테이지 개방`, off: !endOn, go: 'challenge' });
-  const boss = C.raidBoss(S.raid.week || 0, C.sOld(S.maxClear)); const mine = boss.elem === E;
-  rows.push({ name: '주간 레이드', val: !endOn ? `${30 * C.STAGE_DISP}스테이지 개방` : !mine ? `이번 주는 ${C.ELEM_NAME[boss.elem]}` : S.raid.best ? `소탕 +${C.raidReward(S.raid.best, boss.hp, boss.elem)[uk]}` : `이번 주 ${EN}`, off: !endOn || !mine, go: 'challenge' });
+  const boss = C.raidBoss(S.raid.week || 0); const mine = boss.elem === E;
+  rows.push({ name: '주간 레이드', val: !endOn ? `${30 * C.STAGE_DISP}스테이지 개방` : !mine ? `이번 주는 ${C.ELEM_NAME[boss.elem]}` : S.raid.best ? `소탕 +${C.raidReward(S.raid.best, boss.elem)[uk]}` : `이번 주 ${EN}`, off: !endOn || !mine, go: 'challenge' });
   rows.push({ name: `${EN} ★1 · ★2 중복 소환`, val: `+${C.DUPE_USHARD[1]} · +${C.DUPE_USHARD[2]}`, go: 'gacha' });
   return { title: `${ico('ush', 'u-' + E)} ${EN} 승급석`, have: G.ushOf(S, E), rows, use: '승급 · 영웅 조합' };
 }

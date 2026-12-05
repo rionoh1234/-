@@ -45,7 +45,7 @@ const BC = {
   params0() {
     const slots = G.slots(S);
     if (this.ctx.kind === 'tower') return C.towerParams(this.ctx.floor, slots);
-    if (this.ctx.kind === 'raid') return C.raidParams(S.raid.week || 0, S.maxClear);
+    if (this.ctx.kind === 'raid') return C.raidParams(S.raid.week || 0);
     if (this.ctx.kind === 'dummy') return C.dummyParams(S.maxClear, slots, this.ctx.el);
     if (this.ctx.kind === 'dungeon') return C.dungeonParams(this.ctx.dkind, this.ctx.level, slots);
     return C.stageParams(this.curStage(), slots, S.autoBoss !== false);
@@ -183,7 +183,7 @@ const BC = {
   },
   raidEnd(dmg, killed) {
     S.raid.total += dmg; if (dmg > S.raid.best) S.raid.best = dmg;
-    const rw = C.raidReward(dmg, this.st.params.boss.hp, this.st.params.boss.elem); S.crystal += rw.crystal; G.giveUsh(S, rw); S.sshard = (S.sshard || 0) + rw.sshard;
+    const rw = C.raidReward(dmg, this.st.params.boss.elem); S.crystal += rw.crystal; G.giveUsh(S, rw); S.sshard = (S.sshard || 0) + rw.sshard;
     feed(`레이드 ${killed ? '보스 처치' : '종료'} · 피해 ${fmt(dmg)} ${rewardTxt(rw)}`);
     this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead(); save(); renderTop();
   },

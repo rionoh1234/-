@@ -43,13 +43,12 @@
   };
   C.RAID_TRIES = 3;
   C.RAID_TIME = 40;         // 레이드 제한 시간(초)
-  C.raidBoss = function (week, maxStage) {
+  // 2026-12-05 사용자 '허수아비처럼 데미지 미터기로, 다른 게임 레이드처럼': 보스는 진행도(maxClear)와 무관하게 고정(예전 30단계 기준)·공격 안 함·죽지 않음.
+  //   예전엔 maxClear 보스 ×1.2·체력 ×4 이상이라 기록이 오르면 보스도 같이 커져서 보상(피해/체력)이 늘 바닥이었음(12/05 세이브: 2.2e30 / 8.8e38)
+  C.raidBoss = function (week) {
     const types = ['dragon', 'titan', 'lich', 'demonlord', 'ice_dragon', 'hell_lord', 'fallen_angel', 'hive_eye'];
-    const type = types[week % types.length];
-    const m = C.stageMult(Math.max(30, maxStage)) * 1.2;
-    const mob = C.makeMob(type, m, true, Math.max(30, maxStage));
-    const rp = Math.min(1, Math.max(30, maxStage) / C.STAGE_BOSS.ramp);   // 스테이지 보스와 같은 비율로 강화(최대 ×20)
-    mob.hp = Math.round(mob.hp * 4 * (1 + (C.STAGE_BOSS.hp / 3 - 1) * rp)); mob.atk = Math.round(mob.atk * (1 + (C.STAGE_BOSS.atk - 1) * rp)); mob.hue = 0; // 레이드 보스는 매우 큼 · 죽지 않음(field.js kill)
+    const mob = C.makeMob(types[week % types.length], C.stageMult(30), true, 30);
+    Object.assign(mob, { atk: 0, skills: [], basic: 0, roar: 0, hp: 1e300, hue: 0 }); delete mob.gim;
     return mob;
   };
   // 허수아비(2026-11-23 사용자 '편성끼리 전투력 비교'): 보상 없음·공격 안 함·죽지 않음(레이드처럼 raid 모드), DUMMY_TIME초 동안 준 피해를 잼.
@@ -60,9 +59,9 @@
     const b = Object.assign({}, p.boss, { id: 'dummy', name: '허수아비', elem: elem || null, atk: 0, skills: [], basic: 0, roar: 0 }); delete b.gim; b.hp = Math.max(1e30, b.hp * 1e6);
     return { mode: 'raid', dummy: true, stage: p.stage, mobs: [], boss: b, quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.DUMMY_TIME, chapter: p.chapter };
   };
-  C.raidParams = function (week, maxStage) { const so = C.sOld ? C.sOld(maxStage) : maxStage; return { mode: 'raid', stage: so, mobs: [], boss: C.raidBoss(week, so), quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.RAID_TIME, chapter: 9 }; };
-  C.raidReward = function (dmg, bossHp, elem) {
-    const q = Math.sqrt(Math.max(0, dmg / bossHp));   // 상한 없음 · 체감(제곱근): 체력의 40% ≈ 이전 최대 보상(보석 600)
+  C.raidParams = function (week) { return { mode: 'raid', stage: 30, mobs: [], boss: C.raidBoss(week), quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.RAID_TIME, chapter: 9 }; };
+  C.raidReward = function (dmg, elem) {
+    const q = Math.max(0, Math.log10(Math.max(1, dmg)) - 4) / 36;   // 피해 자릿수 비례(상한 없음): 1e6 ≈ 보석 190, 12/05 세이브 1e41 ≈ 보석 870
     const o = { crystal: C.gem(150 + 700 * q), sshard: Math.round(2 + 15 * q) }; o['u_' + (elem || 'fire')] = Math.round(4 + 25 * q); return o;   // 레이드 보스 속성의 승급석
   };
 })(typeof window !== 'undefined' ? window : globalThis);
