@@ -46,7 +46,7 @@ function wishCard() {
     <div class="pity"><div class="lbl"><b>지정 소환${w ? ' · ' + w.name : ''}</b><span><em>${S.pity}</em> / ${C.PITY}</span></div><div class="bar"><i style="width:${Math.min(100, S.pity / C.PITY * 100)}%"></i></div></div></div>`;
 }
 function openWish() {
-  modal(`<h2>지정 소환</h2>` + C.ELEMS.map(e => `<div class="wgh">${elemDot(e)}${C.ELEM_NAME[e]}</div><div class="wgrid">${CHARS.filter(c => c.star === 3 && c.elem === e).map(c => `<button class="wpick e-${e} ${S.wish === c.id ? 'on' : ''} ${S.heroes[c.id] ? 'has' : ''}" data-wish="${c.id}"><img src="${imgOf(c.id)}" alt="" loading="lazy"><b>${c.name}</b><small>${C.ROLE_KR[c.role]}${S.heroes[c.id] ? ' · 보유' : ''}</small></button>`).join('')}</div>`).join(''));
+  modal(`<h2>지정 소환</h2>` + C.ELEMS.map(e => `<div class="wgh">${elemDot(e)}${C.ELEM_NAME[e]}</div><div class="wgrid">${CHARS.filter(c => c.star === 3 && c.elem === e && !G.maxed(S, c.id)).map(c => `<button class="wpick e-${e} ${S.wish === c.id ? 'on' : ''} ${S.heroes[c.id] ? 'has' : ''}" data-wish="${c.id}"><img src="${imgOf(c.id)}" alt="" loading="lazy"><b>${c.name}</b><small>${C.ROLE_KR[c.role]}${S.heroes[c.id] ? ' · 보유' : ''}</small></button>`).join('')}</div>`).join(''));
   document.querySelectorAll('#modal [data-wish]').forEach(b => b.onclick = () => { if (G.setWish(S, +b.dataset.wish)) { save(); closeModal(); render(); } });
 }
 function doPull(n, elem) {

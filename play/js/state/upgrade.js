@@ -29,6 +29,6 @@
   G.limitBreak = function (s, id) { // 돌파·초월은 그 영웅의 조각(중복 획득)만 사용
     const h = s.heroes[id]; const need = G.lbCost(s, id); if (need == null) return false;
     if (h.shards < need) return false;
-    h.shards -= need; h.lb++; return true;
+    h.shards -= need; h.lb++; if (h.lb >= C.LB_MAX && s.wish === id) s.wish = null; return true;   // 풀초월하면 지정 소환에서 빠짐(gacha.js G.maxed)
   };
 })(typeof window !== 'undefined' ? window : globalThis);
