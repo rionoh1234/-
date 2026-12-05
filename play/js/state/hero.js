@@ -62,7 +62,7 @@
       if (k.sig && s.ex) { const L = G.exLeg(G.exOn(s, id)); if (L) G.applyMod(k, L); }
       G.buffLv(k, sm); return k; });
     return { uid: 'h' + id, id, name: ch.name, elem: ch.elem, role: ch.role, star: ch.star, img: 'img/char/h' + String(id).padStart(3, '0') + '.png' + (g.IMGV || '') + (ch.star === 3 && g.IMGV ? '&hd' : ''),
-      hp: st.hp, atk: st.atk, def: st.def, spd: st.spd, crit: st.crit, cdmg: st.cdmg, aspd: st.aspd, healBonus: st.healBonus, dr: st.dr || 0, tk: st.tk || 1, bossDmg: 0.05 * G.relicLv(s, 'scythe') + (EB.boss || 0), skillAmp: (EB.skill || 0) + (st.skillOver || 0), basicAmp: EB.basic || 0, ultAmp: EB.ult || 0, ls: EB.ls || 0, skills, range: C.heroRange(ch) > 15 ? 105 : 26 };
+      hp: st.hp, atk: st.atk, def: st.def, spd: st.spd, crit: st.crit, cdmg: st.cdmg, aspd: st.aspd, healBonus: st.healBonus, dr: st.dr || 0, bossDmg: 0.05 * G.relicLv(s, 'scythe') + (EB.boss || 0), skillAmp: (EB.skill || 0) + (st.skillOver || 0), basicAmp: EB.basic || 0, ultAmp: EB.ult || 0, ls: EB.ls || 0, skills, range: C.heroRange(ch) > 15 ? 105 : 26 };
   };
   // 버프·보호막·약화 세기도 스킬 레벨 반영(2026-11-22 사용자 '제피라 같은 2번 스킬도 스킬 레벨 영향 받게', 레벨당 +3% = 비피해 계수와 같은 비율 C.SKILL_BUFF_R)
   // 시간(지속·쿨 감소 초)·둔화 비율·받는 피해 감소(postDr)·부활 체력·흡혈은 그대로. 설명 글의 숫자도 같이 바꿈

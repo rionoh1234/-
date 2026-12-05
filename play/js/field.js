@@ -78,7 +78,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     return {
       kind: 'hero', uid: src.uid, id: src.id, name: src.name, elem: src.elem, role: src.role, star: src.star, img: src.img, isMain: i === 0, idx: i,
       x: 110 + i * 2, y: (162 + (i - 2) * 28) * KY(), hp: src.hp, maxHp: src.hp, atk: src.atk, def: src.def, spd: src.spd, range: src.range,
-      crit: src.crit || 0.05, cdmg: src.cdmg || 1.5, aspd: src.aspd || 1, healBonus: src.healBonus || 0, dr: src.dr || 0, tk: src.tk || 1, bossDmg: src.bossDmg || 0, skillAmp: src.skillAmp || 0, basicAmp: src.basicAmp || 0, ultAmp: src.ultAmp || 0, ls: src.ls || 0, moveSpd: 85,
+      crit: src.crit || 0.05, cdmg: src.cdmg || 1.5, aspd: src.aspd || 1, healBonus: src.healBonus || 0, dr: src.dr || 0, bossDmg: src.bossDmg || 0, skillAmp: src.skillAmp || 0, basicAmp: src.basicAmp || 0, ultAmp: src.ultAmp || 0, ls: src.ls || 0, moveSpd: 85,
       skills: src.skills.map(s => Object.assign({}, s, { ready: (s.grant || s.full) ? 0 : s.cd * (s.ult ? 0.6 : 0.4) })), atkCd: 0.2 + i * 0.1, facing: 1, dead: false, regenT: 0,
       b: { atk: 0, atkT: 0, def: 0, defT: 0, aspd: 0, aspdT: 0, slowT: 0, burn: 0, burnT: 0, burnTick: 0, stunT: 0, tauntT: 0, vuln: 0, vulnT: 0, hot: 0, hotT: 0, hotTick: 0, comboT: 0, blindT: 0, bleed: 0, bleedT: 0, bleedTick: 0 },
       shield: 0, shieldT: 0, reflect: 0,
@@ -134,7 +134,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     let dmg = r.v;
     if (a.kind === 'mob' && d.kind === 'hero' && d.role !== 'tank') dmg = cover(st, a, d, dmg);   // 수호의 보호(2026-10-30)
     if (d.shield > 0 && d.kind === 'hero' && a.kind !== 'hero' && a.b.blindT > 0) smiteHit(st, a, d);
-    if (d.shield > 0) { const ab = Math.min(d.shield, dmg); d.shield -= ab; dmg -= ab; if (d.reflect && !a.dead && a.kind !== d.kind) { const lk = a.gim ? gimLeak(a) : 1; /* 반사: 수호 돌파 보정(C.TANK_LB)은 생존용이라 뺌(2026-12-06 사용자 '반사딜 너무 세짐') */ const rv = Math.round((d.def || 0) / (d.tk || 1) * d.reflect * (a.boss && d.bossDmg ? 1 + d.bossDmg : 1) * lk * (a.grgT > 0 ? 1 + C.GROGGY.vuln : 1)); if (rv > 0) { a.hp = Math.max(0, a.hp - rv); st.dmgDealt += rv; d.dmgOut = (d.dmgOut || 0) + rv; d._rfl = (d._rfl || 0) + rv; if (a.hp <= 0 && !a.dead) kill(st, a, d); } } }   /* 반사(2026-11-28 빛 정리): 보호막이 맞으면 맞은 영웅의 방어력 × reflect 피해 — 예전 '막은 피해의 n%'는 영웅 체력 단위라 보스에겐 0에 가까웠음 */
+    if (d.shield > 0) { const ab = Math.min(d.shield, dmg); d.shield -= ab; dmg -= ab; if (d.reflect && ab > 0 && !a.dead && a.kind !== d.kind) { const lk = a.gim ? gimLeak(a) : 1; const rv = Math.round((d.def || 0) * d.reflect * (a.boss && d.bossDmg ? 1 + d.bossDmg : 1) * lk * (a.grgT > 0 ? 1 + C.GROGGY.vuln : 1)); if (rv > 0) { a.hp = Math.max(0, a.hp - rv); st.dmgDealt += rv; d.dmgOut = (d.dmgOut || 0) + rv; d._rfl = (d._rfl || 0) + rv; if (a.hp <= 0 && !a.dead) kill(st, a, d); } } }   /* 반사(2026-11-28 빛 정리): 보호막이 맞으면 맞은 영웅의 방어력 × reflect 피해 — 예전 '막은 피해의 n%'는 영웅 체력 단위라 보스에겐 0에 가까웠음 */
     d.hp = Math.max(0, d.hp - dmg); d.hitAt = st.t; if (!skill && !(a.range > 60)) a.atkAt = st.t;   // 그리기 전용: 피격 번쩍임·공격 동작
     if (a.kind === 'hero' && !skill && d.b.comboT > 0 && r.v > 1) { const e = Math.max(1, Math.round(r.v * C.ELEM_DEB.combo)); d.hp = Math.max(0, d.hp - e); r.v += e; }   // 연타: 연타 걸린 적을 평타로 때리면 한 번 더 때림(추가타 = 그 평타의 combo배, 스킬 타격엔 없음) — 2026-11-28 사용자 '연타는 말 그대로 몇 배 빠르게 때리는 개념, 공속이 빠를수록 많이 터져야'. 예전: 모든 타격에 피해의 7.7% 덧붙임(타격 횟수와 무관)
     if (a.kind === 'hero') { st.dmgDealt += r.v; a.dmgOut = (a.dmgOut || 0) + r.v; const t = TR(a);
