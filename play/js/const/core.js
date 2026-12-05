@@ -21,9 +21,7 @@
   // 역할 기본 스탯 (★1 Lv1)
   const T0 = g.TUNE || {};
   C.ROLE_BASE = {   // 역할 격차: 수호는 단단하지만 딜이 약하고, 공격은 몸이 약하지만 딜이 강하다
-    tank: { hp: Math.round(2600 * (+(T0.thm) || 0.8)), atk: 45, def: Math.round(170 * (+(T0.tdm) || 5)), spd: 86 },   // 2026-10-29 V2(사용자 결정 '수호 너무 단단·힐러 무쓸모'): 체력 ×0.8·방어 ×0.5 (2600/170 → 2080/85)
-    // 2026-12-06 방어 85 → 850(사용자 '돌파 4 탱이 3만에서 한 방, 초월 라이나가 더 단단'): 후반엔 적 공격 ≪ 방어라 받는 피해 ≈ 공격²÷방어 — 방어 85(딜러 38의 2.2배)로는 딜러가 정한 벽 근처에서 한 방.
-    //   12/06 세이브 시뮬(tdm.js): 돌파 4 수호가 치유와 함께 30,800까지 생존(예전 30,500부터 4초 사망), 치유 없으면 30,600에서 5~7초 사망(치유 필수 유지), 돌파 1은 30,800에서 사망. 벽 30,594 → 30,875
+    tank: { hp: Math.round(2600 * (+(T0.thm) || 0.8)), atk: 45, def: Math.round(170 * (+(T0.tdm) || 0.5)), spd: 86 },   // 2026-10-29 V2(사용자 결정 '수호 너무 단단·힐러 무쓸모'): 체력 ×0.8·방어 ×0.5 (2600/170 → 2080/85)
     dps: { hp: 620, atk: 150, def: 38, spd: 106 },
     heal: { hp: 950, atk: 95, def: 60, spd: 98 },
     sup: { hp: 1000, atk: 100, def: 62, spd: 110 },
@@ -91,21 +89,24 @@
   // 영웅별 공격력 보정(2026-11-17, 사용자 '파훼 없는 순수 딜러가 딜이 더 세야 — 딜러끼리 5%, 파훼끼리 5%, 딜러가 평균 5% 위'): 공격력에 곱함
   // 측정(scratchpad bal/dpsX.js·iterAdj.js): 편성 [수호 102·치유 62·지원 105·★2 공격 21] + X, 기믹·상성 없는 보스 90초 팀 피해. 순수 딜러(기믹 답 0: 55·67·69) = 100, 파훼 영웅 = 95 목표로 맞춤(오차 ±1.1%)
   C.HERO_ATK = Object.assign({ 47: 0.987, 55: 0.945, 57: 1.038, 61: 0.847, 63: 0.95, 65: 1.118, 67: 1.076, 68: 1.013, 69: 0.965, 71: 1.086, 73: 1.073, 75: 0.901, 78: 1.026, 103: 0.974 }, T.hatk || {});   // 맞춘 값 × 0.9454(평균 1로 — 7일 시뮬 스테이지 284 → 318로 올라서, 사용자 '문제 있으면 전체적으로 같은 폭으로 줄여')
+  // 2026-12-06 사용자 '돌파 4 탱이 3만에서 한 방 — 방어 10배는 너무 높으니 더 잘 조정': 수호만 돌파 단계마다 체력·방어 +TANK_LB(곱이 아니라 더하기). 돌파 0은 예전 그대로(초반 영향 없음)
+  //   후반엔 받는 피해 ≈ 적공격²÷방어라 생존 ∝ 체력×방어. 0.5면 돌파 4 = 체력·방어 ×3(생존 ×9), 초월 2(돌파 7) = ×4.5. 시뮬 tlb.js(12/06 세이브)
+  C.TANK_LB = +(T.tlb) || 0.5;
   C.charStats = function (ch, up, lb, codex, sb, rm) {
     sb = sb || {}; rm = rm || {};
     up = up || {};
     const b = C.ROLE_BASE[ch.role];
     const sm = C.STAR_MULT[ch.star];
-    const lbm = C.lbMult(lb);
+    const lbm = C.lbMult(lb), tk = ch.role === 'tank' ? 1 + C.TANK_LB * (lb || 0) : 1;
     const cm = 1 + (codex || 0);
     const s = ch.seed || 0;
     const v = (k) => 0.96 + ((s * k) % 80) / 1000; // 0.96~1.04 개체 편차
     const p = C.PASSIVE[ch.role];
     const um = (k) => C.upMult(k, up[k] || 0);
     return {
-      hp: Math.round(b.hp * sm * lbm * cm * v(7) * (1 + (p.hp || 0) + (sb.hp || 0)) * um('hp') * (rm.hp || 1)),
+      hp: Math.round(b.hp * sm * lbm * cm * v(7) * (1 + (p.hp || 0) + (sb.hp || 0)) * um('hp') * (rm.hp || 1) * tk),
       atk: Math.round(b.atk * sm * lbm * cm * v(13) * (1 + (p.atk || 0) + (sb.atk || 0)) * um('atk') * (rm.atk || 1)),
-      def: Math.round(b.def * sm * lbm * cm * v(17) * (1 + (sb.def || 0)) * um('def')),
+      def: Math.round(b.def * sm * lbm * cm * v(17) * (1 + (sb.def || 0)) * um('def') * tk),
       spd: Math.round(b.spd * v(23) * (1 + (p.spd || 0))),
       crit: 0.05 + 0.005 * (up.crit || 0) + (sb.crit || 0),   // 2026-12-04 상한 95% 삭제 — 적의 치명 저항(C.critRes)이 빼 감
       cdmg: 1.5 + 0.04 * (up.cdmg || 0) + (sb.cdmg || 0),
