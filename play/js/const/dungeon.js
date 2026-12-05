@@ -61,7 +61,9 @@
   };
   C.raidParams = function (week) { return { mode: 'raid', stage: 30, mobs: [], boss: C.raidBoss(week), quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.RAID_TIME, chapter: 9 }; };
   C.raidReward = function (dmg, elem) {
-    const q = Math.max(0, Math.log10(Math.max(1, dmg)) - 4) / 36;   // 피해 자릿수 비례(상한 없음): 1e6 ≈ 보석 190, 12/05 세이브 1e41 ≈ 보석 870
-    const o = { crystal: C.gem(150 + 700 * q), sshard: Math.round(2 + 15 * q) }; o['u_' + (elem || 'fire')] = Math.round(4 + 25 * q); return o;   // 레이드 보스 속성의 승급석
+    // 피해 자릿수(1e4 초과분) d에 비례, 상한 없음. 12/05 사용자 '312m(1e41) 쳤는데 100다이아도 안 줌' → 한 자릿수 = 보석 던전 10레벨(적 ×1.025^100 ≈ 피해 1자릿수)에 맞춤:
+    //   1e41이면 보석 570(보석 던전 Lv364 = 561)·승급석 375(시련 Lv364 = 369)·별의 파편 76
+    const d = Math.max(0, Math.log10(Math.max(1, dmg)) - 4);
+    const o = { crystal: C.gem(150 + 150 * d), sshard: Math.round(2 + 2 * d) }; o['u_' + (elem || 'fire')] = Math.round(5 + 10 * d); return o;   // 레이드 보스 속성의 승급석
   };
 })(typeof window !== 'undefined' ? window : globalThis);
