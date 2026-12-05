@@ -106,7 +106,7 @@
     return {
       hp: Math.round(b.hp * sm * lbm * cm * v(7) * (1 + (p.hp || 0) + (sb.hp || 0)) * um('hp') * (rm.hp || 1) * tk),
       atk: Math.round(b.atk * sm * lbm * cm * v(13) * (1 + (p.atk || 0) + (sb.atk || 0)) * um('atk') * (rm.atk || 1)),
-      def: Math.round(b.def * sm * lbm * cm * v(17) * (1 + (sb.def || 0)) * um('def') * tk),
+      def: Math.round(b.def * sm * lbm * cm * v(17) * (1 + (sb.def || 0)) * um('def') * tk), tk,   // tk: 반사 피해는 이 보정 없이(field.js)
       spd: Math.round(b.spd * v(23) * (1 + (p.spd || 0))),
       crit: 0.05 + 0.005 * (up.crit || 0) + (sb.crit || 0),   // 2026-12-04 상한 95% 삭제 — 적의 치명 저항(C.critRes)이 빼 감
       cdmg: 1.5 + 0.04 * (up.cdmg || 0) + (sb.cdmg || 0),
