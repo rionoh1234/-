@@ -617,6 +617,7 @@ function updPStrip() {
 function ctxTitle() { const k = BC.ctx.kind; return k === 'tower' ? `무한의 탑 ${BC.ctx.floor}층` : k === 'dungeon' ? C.DG[BC.ctx.dkind].name : k === 'raid' ? '주간 레이드' : k === 'dummy' ? '허수아비' : `스테이지 ${BC.curStage()}`; }
 // 제목이 꼬리표·버튼과 겹치면 글자를 줄임(28px → 최소 18px)
 function fitTitle() { const st = $('#bstage'); if (!st) return; st.style.fontSize = ''; let f = 28; while (st.scrollWidth > st.clientWidth + 1 && f > 18) { f -= 1; st.style.fontSize = f + 'px'; } }
+const SKULL = '<svg class="sfront" viewBox="0 0 16 16" aria-label="최고 단계"><path fill="currentColor" d="M8 1C4.1 1 1.5 3.6 1.5 7c0 2 .9 3.4 2.3 4.3V13c0 .6.4 1 1 1h.9v-1.4h1V14h2.6v-1.4h1V14h.9c.6 0 1-.4 1-1v-1.7c1.4-.9 2.3-2.3 2.3-4.3C14.5 3.6 11.9 1 8 1zM5.3 9.6a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm5.4 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zM8 9.7l.9 1.5H7.1z"/></svg>';   // 최고 단계 표식(해골)
 function renderBattleHead() {
   const st = $('#bstage'); if (!st || !$('#b-speed')) return;
   const slots = G.slots(S);
@@ -625,7 +626,7 @@ function renderBattleHead() {
   // 머리줄 꼬리표(관문·보스·기믹·보스 속성)는 한 묶음(.hchips)으로 — 자리가 모자라면 묶음째 다음 줄로(2026-11-19, 사용자 '신속 화염이 한 줄에 같이')
   const be = bossElem(); const chips = []; let head = '';
   if (BC.ctx.kind === 'stage') { const s = BC.curStage(); const up = BC._lastS != null && s > BC._lastS; BC._lastS = s; head = `스테이지 <em${up ? ' class="up"' : ''}>${s}</em>`;
-    { const top = Math.min(C.STAGE_MAX, S.maxClear + 1); chips.push(s >= top ? '<span class="lbtag can">최고</span>' : `<span class="lbtag back">재정비 ↓${top - s}</span>`); }   // 2026-12-05 사용자 '최고단계임을 나타내는 표식': 빠른 진격은 최고 단계(처음 깨는 곳)에서만 — 전멸해 물러나 있으면 몇 단계 아래인지
+    { const top = Math.min(C.STAGE_MAX, S.maxClear + 1); if (s >= top) head += SKULL; else chips.push(`<span class="lbtag back">재정비 ↓${top - s}</span>`); }   // 2026-12-05 사용자 '최고단계임을 나타내는 표식' → '최고 말고 숫자 옆 해골': 빠른 진격은 최고 단계(처음 깨는 곳)에서만 — 전멸해 물러나 있으면 몇 단계 아래인지
     if (C.isGate(s)) chips.push('<span class="lbtag gate">관문</span>', gtag(C.gimOf(s / C.GATE.every - 1))); else if (s % (10 * C.STAGE_DISP) === 0) chips.push('<span class="lbtag">보스</span>'); }
   else if (BC.ctx.kind === 'tower') { head = `무한의 탑 <em>${BC.ctx.floor}</em>층`; if (BC.ctx.floor % 10 === 0) chips.push(gtag(C.gimOf(BC.ctx.floor / 10 - 1))); }
   else if (BC.ctx.kind === 'dungeon') { const d = C.DG[BC.ctx.dkind]; head = `${d.name} <em>Lv.${BC.ctx.level}</em>`; }

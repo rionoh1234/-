@@ -149,6 +149,7 @@
 @keyframes bigfade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 /* 화면 스테이지가 오를 때(2026-11-18, 내부 1스테이지 = 화면 10스테이지) */
 #bstage em.up { display: inline-block; animation: snumup .38s ease-out; }
+#bstage .sfront { width: .95em; height: .95em; margin-left: 5px; vertical-align: -.06em; color: #ff5a5a; filter: drop-shadow(0 0 4px rgba(255,70,70,.75)); }
 @keyframes snumup { 0% { transform: translateY(6px) scale(1.25); color: var(--gold); } 100% { transform: none; } }
 
 /* 보스 속성 알약·상성 표시 (2026-11-18) */
