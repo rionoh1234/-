@@ -108,7 +108,6 @@ h3 .tiny { font-weight: 500; }
 /* 시즌 3: 별의 인장·관문·보스 기믹 꼬리표 */
 .ico.seal { color: var(--gold3); }
 .lbtag.gate { background: #3a1420; border-color: #ff7a8a; color: #ffb3bd; }
-.lbtag.back { background: #2a1a1a; border-color: #b0625a; color: #ffb3a8; }
 .lbtag.gim { background: var(--panel2); border-color: var(--line); color: var(--fg1); }
 .lbtag.gim.barrier { border-color: #9fdcff; color: #cfeeff; } .lbtag.gim.armor { border-color: #cdd6e4; color: #e6ebf3; } .lbtag.gim.frenzy { border-color: #ff5a46; color: #ffb0a6; }
 .lbtag.gim.rampage { border-color: #ff9a3c; color: #ffd2a8; } .lbtag.gim.regen { border-color: #7dff9a; color: #c6ffd2; background: rgba(40,120,60,.25); }

@@ -150,6 +150,7 @@
 /* 화면 스테이지가 오를 때(2026-11-18, 내부 1스테이지 = 화면 10스테이지) */
 #bstage em.up { display: inline-block; animation: snumup .38s ease-out; }
 #bstage .sfront { width: .95em; height: .95em; margin-left: 5px; vertical-align: -.06em; color: #ff5a5a; filter: drop-shadow(0 0 4px rgba(255,70,70,.75)); }
+#bstage .sback { margin-left: 5px; font-size: .75em; font-weight: 800; color: #ff8a7a; vertical-align: .08em; }
 @keyframes snumup { 0% { transform: translateY(6px) scale(1.25); color: var(--gold); } 100% { transform: none; } }
 
 /* 보스 속성 알약·상성 표시 (2026-11-18) */
