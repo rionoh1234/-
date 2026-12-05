@@ -133,7 +133,10 @@ const BC = {
           if (front && S.maxClear < C.STAGE_MAX) S.stage = S.maxClear + 1;
           else if (S.autoBoss !== false && stage < S.maxClear) { const fb = this.fb; let nx = stage + 1;   // 물러나 있던 곳의 보스를 잡으면 한 단계 위로
             if (fb) { fb.lo = stage; fb.step = 1; if (fb.hi != null && fb.hi > nx) nx = Math.floor((stage + fb.hi) / 2) || nx; }   // 전멸했던 곳(hi)까지 남은 거리의 절반만큼 위로
-            S.stage = nx; }
+            // 2026-12-06 사용자 '다시 등반할 때도 빠른 진격, 이번에만': v0529로 떨어진 계정이 최고 기록까지 다시 오를 때 한 번만. 보스를 RUSH.sec 안에 잡으면 RUSH.n 위로(보상 없이 이동만). 최전선에 닿으면 S.rc = 0으로 끝
+            if (S.rc !== 0 && this.bossAt != null && st.t - this.bossAt >= 0 && st.t - this.bossAt <= C.RUSH.sec) { const j = Math.min(S.maxClear, stage + C.RUSH.n); if (j > nx) { nx = j; addLog(`<b>빠른 재등반</b> ${stage} → ${nx}`); bigPop('rush', '빠른 재등반', `${stage} → ${nx}`, 1200); } }
+            this.bossAt = null; S.stage = nx; }
+          if (front) S.rc = 0;
           F.setParams(st, this.params()); renderBattleHead();
         } else if (k === 'tower') {
           const tw = (fl) => { const rw = C.towerReward(fl); S.tower.floor = Math.max(S.tower.floor, fl); S.gold += Math.round(rw.gold * G.goldMult(S)); S.crystal += rw.crystal; G.giveUsh(S, rw); S.sshard = (S.sshard || 0) + rw.sshard; if (rw.seal) S.seal = (S.seal || 0) + rw.seal; return rw; };
