@@ -119,7 +119,11 @@
   C.CHAPTER_GROUND = ['#2f4a2a', '#2a4030', '#3a3a46', '#4a3e30', '#2e2a3e', '#2f3d2a', '#33304a', '#4a4440', '#4a3a2a', '#3a2a3e', '#2c3c3e', '#5a5470'];
   // 고층 적 성장(2026-10-29): STAGE_S3 스테이지부터 STAGE_G3로 완만하게 — 고층에서 골드 강화 비용(레벨당 9%)이 적 성장을 못 따라가 등반이 멈추던 문제
   C.STAGE_S3 = +(T.ss3) || 400; C.STAGE_G3 = +(T.sg3) || 1.0155;   // 시뮬(9주, 하루 60분, 3시드): 1.0155 → 3~9주차 주당 82~389(최소 하루 11.7), 1.016 → 9주차 주당 40까지 하락, 1.0125 이하 → 하루 60(시간 상한)으로 폭주
-  C.stageMult = function (s) { if (s <= 100) return Math.pow(C.STAGE_G, s - 1); const a = Math.min(s, C.STAGE_S3) - 100, b = Math.max(0, s - C.STAGE_S3); return Math.pow(C.STAGE_G, 99) * Math.pow(C.STAGE_G2, a) * Math.pow(C.STAGE_G3, b); };
+  // 2026-12-05 사용자 '겜이 너무 쉬워'(이틀에 3,548 → 44,700): 골드 강화로 영웅이 예전 단위 한 단계당 약 1.41% 크는데 적은 1.55% — 차이가 작아 유물·장비가 조금만 붙어도 벽이 수천 단계씩 밀림.
+  // 시뮬(12/05 세이브): 1.0155에선 골드 강화 1레벨(공·체·방)이 벽을 표시 약 19단계 밀고 → 그만큼 오른 스테이지 골드(×1.096)가 다음 레벨 비용 증가(×1.09)를 넘어 스스로 굴러감(폭주).
+  // 1.025는 1레벨당 약 11단계(골드 ×1.054 < 1.09)라 폭주가 끊김. 표시 45,000(예전 4500)부터 적용, 그 아래 난이도는 그대로
+  C.STAGE_S4 = +(T.ss4) || 4500; C.STAGE_G4 = +(T.sg4) || 1.025;
+  C.stageMult = function (s) { if (s <= 100) return Math.pow(C.STAGE_G, s - 1); const a = Math.min(s, C.STAGE_S3) - 100, b = Math.max(0, Math.min(s, C.STAGE_S4) - C.STAGE_S3), c = Math.max(0, s - C.STAGE_S4); return Math.pow(C.STAGE_G, 99) * Math.pow(C.STAGE_G2, a) * Math.pow(C.STAGE_G3, b) * Math.pow(C.STAGE_G4, c); };
   // 영웅 레벨 보정(2026-10-30): 레벨 시스템으로 늘어난 능력치만큼 적도 강화 — 스테이지 s에서 기대 레벨 = 1 + s/LV_ENEMY_DIV(★3 상한 50에서 멈춤). 초월로 상한을 넘긴 만큼은 영웅 이득
   C.LV_ENEMY_DIV = +(T.led) || 8;
   C.lvEnemy = function (s) { return C.lvMult ? C.lvMult(Math.min(C.LV_CAP ? C.LV_CAP[3] : 1, 1 + s / C.LV_ENEMY_DIV)) : 1; };
