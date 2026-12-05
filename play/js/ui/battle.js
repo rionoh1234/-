@@ -625,6 +625,7 @@ function renderBattleHead() {
   // 머리줄 꼬리표(관문·보스·기믹·보스 속성)는 한 묶음(.hchips)으로 — 자리가 모자라면 묶음째 다음 줄로(2026-11-19, 사용자 '신속 화염이 한 줄에 같이')
   const be = bossElem(); const chips = []; let head = '';
   if (BC.ctx.kind === 'stage') { const s = BC.curStage(); const up = BC._lastS != null && s > BC._lastS; BC._lastS = s; head = `스테이지 <em${up ? ' class="up"' : ''}>${s}</em>`;
+    { const top = Math.min(C.STAGE_MAX, S.maxClear + 1); chips.push(s >= top ? '<span class="lbtag can">최고</span>' : `<span class="lbtag back">재정비 ↓${top - s}</span>`); }   // 2026-12-05 사용자 '최고단계임을 나타내는 표식': 빠른 진격은 최고 단계(처음 깨는 곳)에서만 — 전멸해 물러나 있으면 몇 단계 아래인지
     if (C.isGate(s)) chips.push('<span class="lbtag gate">관문</span>', gtag(C.gimOf(s / C.GATE.every - 1))); else if (s % (10 * C.STAGE_DISP) === 0) chips.push('<span class="lbtag">보스</span>'); }
   else if (BC.ctx.kind === 'tower') { head = `무한의 탑 <em>${BC.ctx.floor}</em>층`; if (BC.ctx.floor % 10 === 0) chips.push(gtag(C.gimOf(BC.ctx.floor / 10 - 1))); }
   else if (BC.ctx.kind === 'dungeon') { const d = C.DG[BC.ctx.dkind]; head = `${d.name} <em>Lv.${BC.ctx.level}</em>`; }
