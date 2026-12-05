@@ -131,7 +131,9 @@ const BC = {
             if (slotUp) bigPop('gate', '동료 슬롯 개방', `원정대 ${C.partySlots(S.maxClear)}명`, 2200);
           }
           if (front && S.maxClear < C.STAGE_MAX) S.stage = S.maxClear + 1;
-          else if (S.autoBoss !== false && stage < S.maxClear) S.stage = stage + 1;   // 물러나 있던 곳의 보스를 잡으면 한 단계 위로
+          else if (S.autoBoss !== false && stage < S.maxClear) { const fb = this.fb; let nx = stage + 1;   // 물러나 있던 곳의 보스를 잡으면 한 단계 위로
+            if (fb) { fb.lo = stage; fb.step = 1; if (fb.hi != null && fb.hi > nx) nx = Math.floor((stage + fb.hi) / 2) || nx; }   // 전멸했던 곳(hi)까지 남은 거리의 절반만큼 위로
+            S.stage = nx; }
           F.setParams(st, this.params()); renderBattleHead();
         } else if (k === 'tower') {
           const tw = (fl) => { const rw = C.towerReward(fl); S.tower.floor = Math.max(S.tower.floor, fl); S.gold += Math.round(rw.gold * G.goldMult(S)); S.crystal += rw.crystal; G.giveUsh(S, rw); S.sshard = (S.sshard || 0) + rw.sshard; if (rw.seal) S.seal = (S.seal || 0) + rw.seal; return rw; };
@@ -171,8 +173,14 @@ const BC = {
     if (S._lvup) { S._lvup = 0; this._rb = true; }   // 레벨업 → 능력치 다시 계산
     if (this._rb) { this._rb = false; this.rebuild(true); }
   },
-  fallback() { // 쓰러지면 한 단계 물러나 파밍, 60초 후 다시 한 단계 위로. 최전선에서는 최고 스테이지로, 이미 깬 스테이지에서도 쓰러지면 하나 더 아래로(2026-11-15: 수동 이동 버튼을 없애 자동으로 버틸 수 있는 곳을 찾게 함)
-    const to = S.stage > S.maxClear ? S.maxClear : S.stage - 1;
+  fallback() { // 쓰러지면 물러나 파밍, 60초 후 다시 한 단계 위로. 최전선에서는 최고 스테이지로(2026-11-15: 수동 이동 버튼을 없애 자동으로 버틸 수 있는 곳을 찾게 함)
+    // 2026-12-06 사용자 '쭉 떨어지게, 너무 오래 걸림'(v0529로 벽이 44,700 → 약 29,700): 이미 깬 곳에서 연속 전멸하면 1·2·4·8…씩 내려가고, 깬 곳(lo)이 있으면 그 사이 가운데로(이분 탐색)
+    const fb = this.fb || (this.fb = { lo: null, hi: null, step: 1 }), cur = S.stage;
+    let to;
+    if (cur > S.maxClear) { to = S.maxClear; fb.step = 1; fb.lo = null; }
+    else if (fb.lo != null && fb.lo < cur) to = Math.floor((fb.lo + cur) / 2);
+    else { to = cur - fb.step; fb.step *= 2; }
+    fb.hi = cur; to = Math.max(1, to);
     if (S.maxClear >= 1 && to >= 1 && to < S.stage) { S.stage = to; this.retryAt = Date.now() + 60000; F.setParams(this.st, this.params()); addLog(`${S.stage}스테이지에서 재정비 (60초 후 재도전)`); renderBattleHead(); }
   },
   dummyEnd() {   // 허수아비 기록: 편성·허수아비 속성·총 피해·영웅별 피해(최근 12개)
