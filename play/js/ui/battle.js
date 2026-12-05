@@ -61,7 +61,6 @@ const BC = {
     const old = this.st;
     if (!old) this.bossBanner = 0;   // 새 전투(탑·던전·레이드 진입 등)에선 이전 전투의 보스 배너를 버림 — 다른 탭에 있는 동안 멈춰 있던 배너가 보스 없는 새 전투에 'BOSS / BOSS'로 뜨던 것(2026-11-19)
     this.st = F.create(units, this.params(), { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
-    if (this.bossAt != null) this.bossAt = (keepKills && old && old.phase === 'boss') ? this.st.t - (old.t - this.bossAt) : null;   // 빠른 진격용 보스 등장 시각: 전투를 다시 만들면 새 시계 기준으로 옮김
     if (keepKills && old) { this.st.kills = Math.min(kills, this.st.params.quota); if (old.phase === 'boss' && old.boss) this.st.kills = this.st.params.quota; }
     if (old && keepKills) { // 강화·편성 변경 등으로 능력치만 다시 계산: 전투 상황(위치·체력 비율·사망·적·보스·전열·암전 세대)을 그대로 이어받는다
       for (const h of this.st.heroes) { const o = old.heroes.find(x => x.uid === h.uid); if (o) { h.x = o.x; h.y = o.y; h.dead = o.dead; h.hp = o.dead ? 0 : Math.max(1, Math.round(h.maxHp * o.hp / o.maxHp)); h.facing = o.facing; h.shield = o.shield; h.shieldT = o.shieldT; h.dmgOut = o.dmgOut || 0; h.b = o.b; h.skills.forEach((sk, i) => { if (o.skills[i]) sk.ready = Math.min(sk.cd, o.skills[i].ready); }); } }
@@ -71,6 +70,9 @@ const BC = {
         st.frontX = old.frontX; st.gen = old.gen; st.seq = old.seq; st.rng = old.rng;
       }
     }
+    // 빠른 진격용 보스 등장 시각: 새 전투 시계 기준으로 옮김. 위에서 st.t = old.t로 시계를 이어받은 뒤에 계산해야 함
+    // (2026-12-05 사용자 '보스 바로 잡는데 빠른 진격 안 뜸': 예전엔 이어받기 전 0초 기준으로 옮겨서, 보스전 중 레벨업·강화 한 번이면 경과 시간이 사냥 시간만큼 부풀어 진격 실패)
+    if (this.bossAt != null) this.bossAt = (keepKills && old && old.phase === 'boss') ? this.st.t - (old.t - this.bossAt) : null;
     this.st.events.length = 0;
   },
   start() {
