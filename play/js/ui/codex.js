@@ -5,7 +5,7 @@ let codexF = { star: 0, elem: '', view: 'heroes', focus: null };
 function renderCodex(m) {
   const n = G.ownedCounts(S); const bonus = G.codex(S);
   const sets = window.SETS || []; const act = sets.filter(t => G.setActive(S, t)).length; // 완성한 도감 인연
-  const head = `<h2>도감 <span class="muted num">${G.dexIds(S).length}/${CHARS.length}</span></h2>
+  const head = `${hallHeading('archive', '원정대 도감', `<span class="muted num">${G.dexIds(S).length}/${CHARS.length}</span>`)}
     <div class="chips"><button class="chip ${codexF.view === 'heroes' ? 'on' : ''}" data-view="heroes">영웅</button><button class="chip ${codexF.view === 'sets' ? 'on' : ''}" data-view="sets">인연 ${act}/${sets.length}</button><button class="chip ${codexF.view === 'equip' ? 'on' : ''}" data-view="equip">장비 ${Object.keys(G.ensureEq(S).dex).length}/${(window.EQ_UNIQUES || []).length}</button></div>`;
   if (codexF.view === 'equip') {
     const dex = S.eq.dex; const U = window.EQ_UNIQUES || [];
@@ -41,7 +41,7 @@ function renderCodex(m) {
 }
 function codexCard(c) {
   const seen = S.heroes[c.id] || S.seen[c.id];
-  return `<div class="hcard s${c.star} e-${c.elem} ${seen ? '' : 'unowned'}" data-id="${c.id}"><div class="port"><img src="${imgOf(c.id)}" alt="" loading="lazy">${stars(c.star)}${S.heroes[c.id] ? lbTag(S.heroes[c.id].lb) : ''}</div><div class="meta"><div class="nm">${c.name}</div><div class="lv">${elemDot(c.elem)}${C.ROLE_KR[c.role]} · ${C.ELEM_NAME[c.elem]}</div></div></div>`;
+  return `<div class="hcard s${c.star} e-${c.elem} ${seen ? '' : 'unowned'}" data-id="${c.id}"><div class="port">${collectionPortrait(c.id, seen)}${stars(c.star)}${S.heroes[c.id] ? lbTag(S.heroes[c.id].lb) : ''}</div><div class="meta"><div class="nm">${c.name}</div><div class="lv">${elemDot(c.elem)}${C.ROLE_KR[c.role]} · ${C.ELEM_NAME[c.elem]}</div></div></div>`;
 }
 function openCodexInfo(id) {
   const c = byId(id); const sks = C.skillsOf(c);

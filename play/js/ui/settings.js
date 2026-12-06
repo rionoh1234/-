@@ -3,7 +3,7 @@
 // ---------- 설정 ----------
 function openSettings() {
   const days = ((Date.now() - (S.created || Date.now())) / 86400000).toFixed(1);
-  modal(`<h2>설정 · 백업</h2>
+  modal(`${hallHeading('archive', '설정 · 백업')}
     <div class="card" style="margin-bottom:10px"><div class="kv"><span>플레이 일수</span><span class="num">${days}일</span></div><div class="kv"><span>처치 / 보스 클리어</span><span class="num">${fmt(S.stats.kills || 0)} / ${S.stats.clears}회</span></div><div class="kv"><span>소환 / 조합</span><span class="num">${S.pulls} / ${S.stats.fusions}</span></div></div>
     <h3>전투</h3><div class="card"><div class="kv"><span>스킬은 보스전에만</span><button class="btn s ${S.bossSkill ? 'p' : ''}" id="opt-bsk">${S.bossSkill ? '켬' : '끔'}</button></div></div>
     <h3>계정</h3><div class="card"><div class="kv"><span>아이디</span><b>${ACCT ? ACCT.id : '로그인 안 됨'}</b></div>${ACCT ? `<div class="row" style="margin-top:6px"><button class="btn s" id="logout">로그아웃</button></div>` : ''}</div>

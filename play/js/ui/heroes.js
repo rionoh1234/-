@@ -12,7 +12,7 @@ function renderHeroes(m) {
   const shown = owned.filter(id => (!heroFE || byId(id).elem === heroFE) && (!heroFS || byId(id).star === heroFS));
   const n3 = owned.filter(id => byId(id).star === 3).length;
   const nLB = owned.filter(id => G.canLB(S, id)).length;
-  m.innerHTML = `${viewSeg('hero', ['hero', '영웅'], ['equip', '장비'], 'hv')}
+  m.innerHTML = `${hallHeading('guild', '원정대', '전투력 ' + fmt(G.partyPower(S)))}${viewSeg('hero', ['hero', '영웅'], ['equip', '장비'], 'hv')}
     <div class="pcard"><div class="ph"><div>출전 중 <b>${ap.length}</b> / ${slots}</div></div>
     <div class="party">${[0, 1, 2, 3, 4].map(i => { if (i >= slots) return `<div class="slot locked">잠김<br>${C.SLOT_UNLOCK[i]}스테이지</div>`; const id = S.party[i]; return id && S.heroes[id] ? `<div class="slot filled ${i === 0 ? 'main' : ''} ${G.canLB(S, id) ? 'lbready' : ''}" data-slot="${i}"><span class="tag">${i + 1}</span><img src="${imgOf(id)}" alt="${byId(id).name}"><em class="snm">${byId(id).name.split(' ').pop()}</em><em class="sinf num">${slotInfo(id)}</em></div>` : `<div class="slot" data-slot="${i}"><span class="tag">${i + 1}</span>빈 자리</div>`; }).join('')}</div></div>
     <h3 style="margin:12px 0 6px">보유 영웅 <span class="muted num">${shown.length}</span></h3>

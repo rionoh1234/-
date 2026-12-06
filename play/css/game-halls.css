@@ -1,0 +1,94 @@
+/* Shared surfaces for the expedition halls, inventory and reward screens. */
+#app, #modal {
+  --panel: #1b252b;
+  --panel2: #253038;
+  --inset: #131c22;
+  --line: #344148;
+  --line2: #465158;
+  --fg1: #f6efdf;
+  --gold: #e9c890;
+  --gold2: #b9955f;
+}
+#main[data-screen]:not([data-screen=battle]) {
+  background: radial-gradient(ellipse at 85% 0%, #273339, transparent 55%), #10161c;
+}
+.hall-heading {
+  position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
+  gap: 5px; min-height: clamp(108px,34cqw,170px); padding: 16px;
+  margin: 3px 0 10px; border: 1px solid #8d7855; border-radius: 9px;
+  background: linear-gradient(90deg,#0b121bd6,transparent 80%),
+    linear-gradient(0deg,#091118b0,transparent 58%),var(--scene) center 54% / cover;
+}
+.hall-guild { --scene: url('../img/ui/guild.webp'); }
+.hall-forge { --scene: url('../img/ui/forge.webp'); }
+.hall-summon { --scene: url('../img/ui/summon.webp'); }
+.hall-archive { --scene: url('../img/ui/archive.webp'); }
+.hall-gate { --scene: url('../img/bg/sky_ruins.jpg'); }
+.hall-heading h2 { margin: 0; font-size: clamp(26px,8cqw,38px); color: #fff6e7; text-shadow: 0 2px 6px #1119; }
+.hall-heading > span, .hall-heading .num { color: #bde7dc; font-weight: 700; }
+.hall-heading .srcb { color: #ffe8bf; background: #1c191bd9; padding: 4px 8px; border-radius: 4px; }
+#main .viewseg { background: #172128; border: 1px solid #3b494e; border-radius: 7px; padding: 3px; box-sizing: border-box; margin-bottom: 9px; }
+#main .viewseg button { min-height: 40px; white-space: normal; }
+#main .viewseg button.on, #main .chip.on { background: #3b342a; color: #ffe4b2; box-shadow: inset 0 -2px #c3a36a; }
+#main .btn.p:not(:disabled), #modal .btn.p:not(:disabled) { background: linear-gradient(#f4dbac,#c9a067); color: #241c13; border-color: #d7b67b; border-radius: 7px; }
+#main .pcard, #main .dgg, #main .eqslot, #main .fcard, #main .card, #main .setcard { border-radius: 9px; }
+#main .pcard { background: linear-gradient(120deg,#2b393d,#182229); border-color: #55625e; }
+.hcard { border-radius: 7px; overflow: hidden; }
+.hcard .port { overflow: hidden; }
+.hcard .port img.collection-art { display: block; margin: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
+.hcard .port:has(.collection-art)::after { content: ''; position: absolute; inset: auto 0 0; height: 20%; background: linear-gradient(transparent,#10182099); pointer-events: none; }
+.hcard .meta { background: linear-gradient(130deg,#253139,#151e24); }
+#main .eqslot .sh { padding-block: 7px; }
+.eqcard .eh > :is(img,svg.pi):first-child, .dexc b img.dico { width: 38px; height: 38px; object-fit: contain; flex: none; padding: 2px; border-radius: 6px; background: radial-gradient(ellipse at 50% 82%,#6e635691,#141c23); }
+.eqcard .eh b { min-width: 0; }
+.eqslots .eqslot { border: 1px solid #455159; background: linear-gradient(130deg,#2b3337,#192127); }
+#main[data-screen=gacha] .eqsl { border-color: #625776; background: linear-gradient(110deg,#241e32ee,#18202de8),url('../img/ui/summon.webp') center / cover; }
+#main .banner.pick { height: clamp(220px,68cqw,340px); border-radius: 9px; border-color: #a18a67; }
+.banner.pick .bt { text-align: left; left: 15px; right: 12px; }
+.banner.pick .bt .row { justify-content: flex-start !important; }
+.banner.pick .bt b { font-size: 26px; color: #fff3dd; }
+#main .gcard, #main .dgr { background: linear-gradient(90deg,#121b20ed 8%,#141923aa 70%,#111821dd), var(--land,none) center / cover; }
+:is(.gcard.e-fire,.dgr.t_fire) { --land:url('../img/bg/t_fire.jpg'); }
+:is(.gcard.e-water,.dgr.t_water) { --land:url('../img/bg/t_water.jpg'); }
+:is(.gcard.e-wind,.dgr.t_wind) { --land:url('../img/bg/t_wind.jpg'); }
+:is(.gcard.e-light,.dgr.t_light) { --land:url('../img/bg/t_light.jpg'); }
+:is(.gcard.e-dark,.dgr.t_dark) { --land:url('../img/bg/t_dark.jpg'); }
+.dgr.gold { --land:url('../img/bg/c3.jpg'); }
+.dgr.crys { --land:url('../img/bg/crys.jpg'); }
+.dgr.xp { --land:url('../img/ui/archive.webp'); }
+.dgr.soul { --land:url('../img/bg/t_dark.jpg'); }
+.dgr.equip { --land:url('../img/ui/forge.webp'); }
+#main .dgban { min-height: 104px; border-radius: 8px; }
+#main .dgban .art { opacity: .9; }
+#main .fcard { background: linear-gradient(0deg,#11191ef2 20%,#1d1525b5), url('../img/ui/forge.webp') center 60% / cover; border-color: #82694c; }
+#main .fslots { padding-block: 12px; }
+#main .fout { box-shadow: 0 0 16px #d8aa4c3d; }
+#main .dexsum { padding: 10px; background: linear-gradient(90deg,#293d3b,#1b242b); border-left: 2px solid #98cbb7; border-radius: 3px; }
+#modal-box { background: linear-gradient(145deg,#293438,#131c24 48%); border-color: #766b57; }
+#modal-box .hall-heading { min-height: 88px; }
+#modal-box .hall-heading h2 { font-size: 26px; }
+#tabs button { gap: 2px; font-weight: 700; }
+#tabs button::before { content: ''; display: block; width: 32px; height: 32px; background: var(--nav-art) center / contain no-repeat; filter: saturate(.8); }
+#tabs button.on::before { filter: drop-shadow(0 0 5px #e8c17680); }
+#tabs button > svg { display: none; }
+#tabs [data-tab=battle] { --nav-art:url('../img/ui/nav-battle.webp'); }
+#tabs [data-tab=heroes] { --nav-art:url('../img/ui/nav-heroes.webp'); }
+#tabs [data-tab=gacha] { --nav-art:url('../img/ui/nav-gacha.webp'); }
+#tabs [data-tab=fusion] { --nav-art:url('../img/ui/nav-fusion.webp'); }
+#tabs [data-tab=codex] { --nav-art:url('../img/ui/nav-codex.webp'); }
+#tabs [data-tab=challenge] { --nav-art:url('../img/ui/nav-challenge.webp'); }
+@container(max-width:365px) {
+  #main .fslots { gap: 2px; }
+  #main .fslot, #main .fout { min-width: 0; }
+  #main .dgr { column-gap: 3px; }
+  #main .eqslot .sh { flex-wrap: wrap; }
+}
+.eqslot[data-part=wpn] { --slot-art: url('../img/eq/u1.png'); }
+.eqslot[data-part=arm] { --slot-art: url('../img/eq/u17.png'); }
+.eqslot[data-part=acc] { --slot-art: url('../img/eq/u33.png'); }
+#main .eqslot .eqcard.empty { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; background: radial-gradient(ellipse at 40% 80%,#394449,#1b252b 75%); }
+.eqslot .eqcard.empty::before { content: ''; width: 40px; height: 40px; background: var(--slot-art) center / contain no-repeat; filter: grayscale(1); opacity: .48; }
+#main .fslots { min-height: 93px; background: radial-gradient(ellipse 48% 18% at 50% 80%,#e0a44145,transparent); }
+#main .fslot:not(.filled) { background: linear-gradient(145deg,#1b2433db,#141920b8); border-color: #9c8a705e; }
+#main .fout { background: radial-gradient(ellipse at 50% 35%,#4a4053,#161d2b); }

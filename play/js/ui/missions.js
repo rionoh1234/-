@@ -16,7 +16,7 @@ function openQuests() {
       <button class="btn ${ready ? 'p' : ''}" data-qa="${a.id}" ${ready ? '' : 'disabled'}>${max ? '완료' : gem(C.ACH_GEM)}</button></div>`).join('');
   }
   const n = G.questReady(S);
-  modal(`<h2>임무</h2><div class="seg qseg"><button class="${questView === 'daily' ? 'on' : ''}" data-qv="daily">일일</button><button class="${questView === 'ach' ? 'on' : ''}" data-qv="ach">업적</button></div>
+  modal(`${hallHeading('guild', '임무')}<div class="seg qseg"><button class="${questView === 'daily' ? 'on' : ''}" data-qv="daily">일일</button><button class="${questView === 'ach' ? 'on' : ''}" data-qv="ach">업적</button></div>
     <div class="qlist">${body}</div><button class="btn p" id="q-all" style="width:100%;margin-top:10px" ${n ? '' : 'disabled'}>모두 받기</button>`);
   const done = (v) => { if (v) { save(); renderTop(); toast(`+${v.toLocaleString()} ${ico('crys')}`); } openQuests(); };
   document.querySelectorAll('#modal [data-qv]').forEach(b => b.onclick = () => { questView = b.dataset.qv; openQuests(); });
