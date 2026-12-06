@@ -1,0 +1,27 @@
+/* The battle pane can be narrower than the viewport on a folding phone. */
+#main, #bpane { container-type: inline-size; }
+#top, #tabs { background: #131a20; }
+#top .res, #top button { border-radius: 7px; background: #1b242b; border-color: #38434a; }
+#tabs button.on { background: linear-gradient(#4b3d2b70, transparent); color: #f2d49a; box-shadow: inset 0 2px #dfbd80; border-radius: 4px; }
+#bhead { padding-block: 3px; }
+#bhead .stage small { color: #9bd9c9; font-weight: 650; }
+#bhead .nav .btn { min-height: 44px; border-radius: 8px; }
+#fieldwrap { border-color: #52656a; border-radius: 9px; }
+#killov { margin-inline: 0; }
+#presets { width: 100%; flex-wrap: wrap; gap: 3px; }
+#presets .pset { flex: 1 0 25px; min-width: 0; height: 36px; padding-inline: 2px; margin-inline: 0; }
+#presets .sv { flex-basis: 34px; }
+#pstrip .ps { border-radius: 7px; background: #19222a; }
+#pstrip .ps.main { border-color: #bd9962; }
+#pstrip .pp { height: clamp(44px, 13cqw, 64px); border-radius: 4px; }
+#pstrip .pp img.party-art { width: 100%; height: 100%; object-fit: cover; margin: 0; image-rendering: auto; }
+#uppanel, #relicpanel { border-radius: 9px; background: #172027; border-color: #35424a; }
+@container (max-width: 365px) {
+  #pstrip { gap: 3px; }
+  #pstrip .ps { padding-inline: 2px; }
+  #pstrip .sks { gap: 2px; }
+  #pstrip .skc { width: min(24px, 45%); height: auto; aspect-ratio: 1; }
+}
+@media (min-width: 640px) {
+  #bpane:not(:empty) + #main { border-left: 1px solid #495653; }
+}
