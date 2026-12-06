@@ -605,17 +605,18 @@ function openElemInfo(be) {
 // 출전 줄(2026-11-15, 사용자 '메인 창이 비는데 출전 캐릭터를 넣을까' → '버프 아이콘으로' → '캐릭터 위에 이번 전투 피해 %' → '스킬 아이콘 두 개를 캐릭터 아래에'): 지금 싸우는 영웅의 이번 전투 피해 비중 · 도트 · 체력 · 걸려 있는 버프/디버프 아이콘 · 스킬 2칸(쿨타임). 누르면 영웅 상세, 빈 칸은 정보 탭으로
 //   피해 비중 = u.dmgOut(field.js) ÷ 합. 새 전투(다음 스테이지·층, 전멸 뒤 재입장, 던전 입장)마다 0부터 — 능력치만 다시 계산하는 rebuild(true)에서는 이어받음. 가장 높은 영웅은 금색
 function partyPortrait(id) {
-  const art = window.ILLUST && window.ILLUST[id];
-  if (!art || !art.src) return `<img src="${imgOf(id)}" alt="">`;
-  const faceY = art.face ? art.face[1] : art.y;
-  return `<img class="party-art" src="${art.src}" style="object-position:50% ${Math.max(0, (faceY || 20) - 8)}%" alt="">`;
+  const art = illCfg(id);
+  if (!art) return `<img src="${imgOf(id)}" alt="">`;
+  // 2026-12-06 사용자 '얼굴 정도만': 얼굴 높이가 칸 높이의 62%, 얼굴 중심을 칸 가운데에 — translate %는 그림 크기 기준이라 칸 크기를 잴 필요가 없음
+  const f = art.face || [50, (art.y == null ? 15 : art.y) + 6, 12];
+  return `<img class="party-art" src="${art.src}" style="height:${Math.round(6200 / (f[2] || 12))}%;transform:translate(-${f[0]}%,-${f[1]}%)" alt="">`;
 }
 function renderPStrip() {
   const el = $('#pstrip'); if (!el || !BC.st) return; const hs = BC.st.heroes; const stage = BC.ctx.kind === 'stage';
   const n = stage ? Math.max(hs.length, G.slots(S)) : hs.length; const be = bossElem(); const key = hs.map(h => h.id).join(',') + '|' + n + '|' + be;
   if (el.dataset.k === key && el.children.length) return; el.dataset.k = key;
   el.innerHTML = Array.from({ length: n }, (_, i) => { const h = hs[i];
-    return h ? `<button class="ps e-${h.elem} ${i === 0 ? 'main' : ''}" data-id="${h.id}" aria-label="${h.name}"><span class="dm num"><svg width="9" height="9"><use href="#i-sword"/></svg><b>-</b></span><span class="pp">${partyPortrait(h.id)}${advMark(h.elem, be)}<span class="hero-caption"><i>${starStr(byId(h.id).star)}</i><b>${h.name.split(' ').pop()}</b></span></span><span class="hpb"><i></i></span><span class="bf"></span><span class="sks">${h.skills.map(sk => `<i class="skc ${sk.ult ? 'ult' : ''}"${sk.icon ? ` style="${C.skIcoBg(sk.icon)}"` : ''}>${sk.icon ? '' : '<svg width="14" height="14"><use href="#i-skill"/></svg>'}<em></em></i>`).join('')}</span></button>`
+    return h ? `<button class="ps e-${h.elem} ${i === 0 ? 'main' : ''}" data-id="${h.id}" aria-label="${h.name}"><span class="dm num"><svg width="9" height="9"><use href="#i-sword"/></svg><b>-</b></span><span class="pp">${partyPortrait(h.id)}${advMark(h.elem, be)}</span><span class="hpb"><i></i></span><span class="bf"></span><span class="sks">${h.skills.map(sk => `<i class="skc ${sk.ult ? 'ult' : ''}"${sk.icon ? ` style="${C.skIcoBg(sk.icon)}"` : ''}>${sk.icon ? '' : '<svg width="14" height="14"><use href="#i-skill"/></svg>'}<em></em></i>`).join('')}</span></button>`
       : `<button class="ps empty" data-add="1" aria-label="영웅 출전"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`; }).join('');
   el.querySelectorAll('.ps[data-id]').forEach(b => b.onclick = () => openHero(+b.dataset.id));
   el.querySelectorAll('.ps[data-add]').forEach(b => b.onclick = () => setTab('heroes'));
