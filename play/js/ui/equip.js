@@ -70,7 +70,7 @@ function renderEqGacha(m) {
   const prev = C.EQ_SLV[lv - 1]; const prog = next ? (eq.pulls - prev) / (next - prev) : 1;
   const rate = C.EQ_RATE[lv - 1]; const cost = C.EQ_COST;
   const btn = (n, cls) => `<button class="btn ${cls || ''}" data-eqpull="${n}" ${S.crystal < cost * n ? 'disabled' : ''}>${n}회<span class="cost">${ico('crys')}${(cost * n).toLocaleString()}</span></button>`;
-  m.innerHTML = `${hallHeading('summon', '장비 소환')}${viewSeg('equip', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}
+  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}${hallHeading('summon', '장비 소환')}
     <div class="card eqsl"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${eq.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
       <div class="eqrate">${C.EQ_GRADES.slice(0, rate.length).map((g, i) => `<span class="eqg${i}">${g} ${rate[i]}%</span>`).join('')}</div></div>
     <div class="pullbtns three">${btn(1)}${btn(10, 'p')}${btn(100)}</div>
@@ -141,7 +141,7 @@ function renderExGacha(m) {
   const ex = G.ensureEx(S); const n3 = Object.keys(S.heroes).map(Number).filter(G.exOk).length;
   const lv = G.exSummonLv(S); const next = C.EX_SLV[lv], prev = C.EX_SLV[lv - 1]; const prog = next ? (ex.pulls - prev) / (next - prev) : 1; const rate = C.EX_RATE[lv - 1];
   const btn = (n, cls) => `<button class="btn ${cls || ''}" data-expull="${n}" ${!n3 || (S.xstone || 0) < C.EX_COST * n ? 'disabled' : ''}>${n}회<span class="cost">${ico('xst')}${(C.EX_COST * n).toLocaleString()}</span></button>`;
-  m.innerHTML = `${hallHeading('summon', '전용장비 소환')}${viewSeg('ex', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}
+  m.innerHTML = `${viewSeg('ex', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}${hallHeading('summon', '전용장비 소환')}
     <div class="card eqsl"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${ex.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
       <div class="eqrate">${C.EQ_GRADES.slice(0, rate.length).map((g, i) => `<span class="eqg${i}">${g} ${rate[i]}%</span>`).join('')}</div></div>
     <div class="pullbtns three">${btn(1)}${btn(10, 'p')}${btn(50)}</div>
