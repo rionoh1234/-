@@ -1,0 +1,28 @@
+@font-face{font-family:Game;src:url(../../play/fonts/PretendardVariable.woff2);font-weight:100 900}
+*{box-sizing:border-box}body{margin:0;background:#15191d;color:#fffcf2;font:500 15px Game,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff49a;outline-offset:-3px}
+main{margin:auto;max-width:1100px;height:100vh;height:100dvh;display:flex;justify-content:center}
+aside{display:none}#pane{position:relative;isolation:isolate;flex:1;min-width:0;display:flex;flex-direction:column;background:#161e2a}
+#gallery{position:relative;flex:1;min-height:0;overflow:hidden;background:#22232c}
+#painting{width:100%;height:100%;display:block;object-fit:cover}
+#gallery::after{pointer-events:none;content:'';position:absolute;inset:0;background:linear-gradient(180deg,#12182769 0%,transparent 14%,transparent 45%,#0c122039 61%,#0a1020d9 85%,#111521 100%)}
+.top,.lower{position:absolute;z-index:1;left:0;right:0}
+.top{top:0;display:flex;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 14px 0}
+.top span,.top button{border:1px solid #d1b88eae;background:#171a24dc;color:#fff4dc;border-radius:4px;box-shadow:inset 0 0 0 2px #26252b;font-size:12px;padding:8px 12px;font-weight:750}
+.top button{min-height:40px}
+.lower{bottom:0;padding:0 clamp(12px,4vw,24px) 12px}
+.identity{padding:0 3px 16px;text-shadow:0 2px 6px #070915}.stars{font-size:13px;color:#ffe197}.identity p{margin:7px 0 1px;font-size:14px;letter-spacing:.08em;font-weight:650}.identity h1{font-size:clamp(40px,11vw,62px);line-height:1.08;letter-spacing:-.055em;margin:0 0 6px}.identity #role{font-size:13px;color:#f1e4d0}
+#roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#roster button{position:relative;min-width:0;height:clamp(60px,11dvh,94px);padding:0;border:1px solid #a19986;border-radius:4px;background:#132032;overflow:hidden}
+#roster button[aria-pressed=true]{border:2px solid #ffe6a1;box-shadow:0 0 7px #f3c46b88}
+#roster img{width:100%;height:100%;object-fit:cover}
+#roster b{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#111622e8);padding:6px 1px 2px;font-size:11px;text-shadow:0 1px 2px black}
+nav{flex:none;display:flex;justify-content:space-evenly;background:linear-gradient(#453427,#28201c);border-top:2px solid #a08a60;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:50px;font-size:13px;font-weight:750;color:#ccbc9f;background:none;border:0}
+nav button[aria-current=page]{color:#ffdfa1;background:linear-gradient(#81623c66,#4d3320);box-shadow:inset 0 2px #e0bd7c}
+nav img{width:25px;height:25px;image-rendering:pixelated}
+#scene{flex:1;min-height:0;width:100%;object-fit:contain;background:#1a201c}
+dialog{padding:0;border:0;background:#101117;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh}
+dialog::backdrop{background:#101117}dialog img{width:100%;height:100%;object-fit:contain}dialog button{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;border:1px solid #a4947a;border-radius:5px;background:#1a1b22e8;padding:10px 15px;color:white}
+[hidden]{display:none!important}
+@media(min-width:640px){aside{display:block;flex:1;min-width:0;background:#19251e;border-right:3px solid #504536}aside img{width:100%;height:100%;object-fit:contain}.identity h1{font-size:45px}}
