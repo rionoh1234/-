@@ -261,7 +261,7 @@ function heroCard(id, opts) {
   const owned = !!h; const pi = S.party.indexOf(id); const inParty = pi >= 0 && !opts.noParty;
   const can = owned && G.canLB(S, id); const ai = owned && !can && G.ascInfo ? G.ascInfo(S, id) : null, asc = ai && ai.have >= ai.cost;   // 승급 가능(재료까지 있을 때만 표시)
   return `<div class="hcard s${ch.star} e-${ch.elem} ${owned ? '' : 'unowned'} ${inParty ? (pi === 0 ? 'ismain' : 'inparty') : ''} ${opts.sel ? 'sel' : ''} ${can ? 'canlb lbready' + (h.lb >= 5 ? ' trready' : '') : asc ? 'canlb' : ''}" data-id="${id}">
-    <div class="port">${collectionPortrait(id, owned || S.seen[id])}
+    <div class="port"><img src="${imgOf(id)}" alt="${ch.name}" loading="lazy">
       ${stars(ch.star)}${can ? `<span class="lbtag can lbr">${h.lb >= 5 ? '초월' : '돌파'} 가능</span>` : asc ? '<span class="lbtag can">승급 가능</span>' : owned ? lbTag(h.lb) : ''}
       ${inParty ? `<span class="dep">${pi === 0 ? '대표' : '출전 ' + (pi + 1)}</span>` : ''}${opts.isNew ? '<span class="new">NEW</span>' : ''}${opts.cnt != null ? (opts.cnt ? `<span class="cnt">${opts.cnt}</span>` : '') : owned && h.n > 0 ? `<span class="cnt">×${h.n + 1}</span>` : ''}${illOf(id) ? '<span class="ilbadge" title="일러스트">✦</span>' : ''}</div>
     <div class="meta"><div class="nm">${ch.name}</div>
