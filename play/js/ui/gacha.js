@@ -21,7 +21,7 @@ function renderGacha(m) {
   if (gachaView === 'ex') { renderExGacha(m); bindViewSeg(m, 'gv', v => gachaView = v); return; }
   const g = gachaPicks('');
   const elemCards = C.ELEMS.map(e => { const x = gachaPicks(e); return `<div class="gcard e-${e}"><div class="gh"><div class="gt"><b>${elemDot(e)}${C.ELEM_NAME[e]} 소환</b><span class="tiny num">★3 ${x.all.length - x.miss.length}/${x.all.length}</span></div><div class="gsp">${x.pick.slice(0, 3).map(c => `<img src="${imgOf(c.id)}" alt="${c.name}" class="${S.heroes[c.id] ? 'has' : ''}">`).join('')}</div></div>${pullBtns(e, 'sm')}</div>`; }).join('');
-  m.innerHTML = `${viewSeg('hero', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}${(() => { const pk = G.pickup(); if (!pk) return ''; const c = byId(pk.id); const hrs = Math.max(1, Math.ceil((pk.until - Date.now()) / 3600000)); const share = C.PICKUP_MULT / (g.all.length - 1 + C.PICKUP_MULT);
+  m.innerHTML = `${viewSeg('hero', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}${(() => { const pk = G.pickup(); if (!pk) return hallHeading('summon', '별무리 소환'); const c = byId(pk.id); const hrs = Math.max(1, Math.ceil((pk.until - Date.now()) / 3600000)); const share = C.PICKUP_MULT / (g.all.length - 1 + C.PICKUP_MULT);
       return `<div class="banner pick"><img class="pil" src="${illOf(pk.id)}" alt="${c.name} 일러스트" style="transform:scale(${Math.max(1, (illCfg(pk.id).zoom || 1) * 0.85)});transform-origin:50% ${illCfg(pk.id).y == null ? 15 : illCfg(pk.id).y}%">
       <div class="tl"><span class="pill">픽업</span><span class="num">${hrs}시간</span></div>
       

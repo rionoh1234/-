@@ -26,7 +26,7 @@ function renderChallenge(m) {
   const est = C.DG_KINDS.reduce((a, k) => { const t = S.dg[k]; if (t.lv && t.t) { const r = C.dungeonReward(k, t.lv); a.gold += (r.gold || 0) * t.t; a.crystal += (r.crystal || 0) * t.t; a.estone += (r.estone || 0) * t.t; a.xstone += (r.xstone || 0) * t.t; for (const u of C.U_KEYS) if (r[u]) a[u] = (a[u] || 0) + r[u] * t.t; } return a; }, { gold: 0, crystal: 0, estone: 0, xstone: 0 });
   if (S.raid.best && S.raid.t) { const r = C.raidReward(S.raid.best, boss.elem); est.crystal += r.crystal * S.raid.t; for (const u of C.U_KEYS) if (r[u]) est[u] = (est[u] || 0) + r[u] * S.raid.t; }
   const anim = dgAnim ? 'anim' : ''; dgAnim = false;
-  m.innerHTML = `<h2>던전 · 도전</h2>
+  m.innerHTML = `${hallHeading('gate', '던전 · 도전')}
     <div class="dgban raid ${anim} ${endOn ? '' : 'locked'}"><div class="art" style="background-image:url(img/dg/raid.jpg)"></div><img class="boss" src="img/mob/${boss.id}.png" alt="">
       <div class="info"><span class="ttl">주간 레이드</span><b>${bossName}</b><div class="tk num">${ticketPips(S.raid.t)}<span>${S.raid.best ? '최고 ' + fmt(S.raid.best) : ''}</span></div></div>
       <div class="acts">${endOn ? `<button class="btn s ${S.raid.t > 0 ? 'p' : ''}" id="raid-go" ${S.raid.t > 0 ? '' : 'disabled'}>도전<span class="cost">${C.RAID_TIME}초</span></button><button class="btn s ${S.raid.best && S.raid.t ? 'on' : ''}" id="raid-sweep" ${S.raid.best && S.raid.t ? '' : 'disabled'}>소탕<span class="cost">${S.raid.best ? rewardTxt(C.raidReward(S.raid.best, boss.elem)) : '-'}</span></button>` : `<span class="lk num">${30 * C.STAGE_DISP}스테이지</span>`}</div></div>
