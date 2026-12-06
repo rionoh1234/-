@@ -607,9 +607,9 @@ function openElemInfo(be) {
 function partyPortrait(id) {
   const art = illCfg(id);
   if (!art) return `<img src="${imgOf(id)}" alt="">`;
-  // 2026-12-06 사용자 '얼굴 정도만': 얼굴 높이가 칸 높이의 56%, 얼굴 중심을 칸 가운데에 — translate %는 그림 크기 기준이라 칸 크기를 잴 필요가 없음
+  // 2026-12-06 사용자 '얼굴 정도만': 얼굴 높이가 칸 높이의 42%(56%에서는 머리카락·턱이 잘림), 얼굴 중심을 칸 가운데에 — translate %는 그림 크기 기준이라 칸 크기를 잴 필요가 없음
   const f = art.face || [50, (art.y == null ? 15 : art.y) + 6, 12];
-  return `<img class="party-art" src="${art.src}" style="height:${Math.round(5600 / (f[2] || 12))}%;transform:translate(-${f[0]}%,-${f[1]}%)" alt="">`;
+  return `<img class="party-art" src="${art.src}" style="height:${Math.round(4200 / (f[2] || 12))}%;transform:translate(-${f[0]}%,-${f[1]}%)" alt="">`;
 }
 function renderPStrip() {
   const el = $('#pstrip'); if (!el || !BC.st) return; const hs = BC.st.heroes; const stage = BC.ctx.kind === 'stage';
