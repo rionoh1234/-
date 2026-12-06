@@ -73,6 +73,10 @@
       const r = C.EQ_OPTS.crit.base / C.EQ_OPTS.ls.base;
       for (const it of s.eq.items) it.o = it.o.map(x => x[0] === 'ls' ? ['crit', x[1], Math.round(x[2] * r * 10000) / 10000] : x);
       s.eq.capV = 9; }
+    if ((s.eq.capV || 0) < 10) {   // 10 = 갑옷 고정 줄 → 속성 영웅 체력, 장신구 고정 줄 → 속성 영웅 치명타 피해(2026-12-06, 무속성은 전원 체력·치명타 피해): 맨 앞 고정 줄만 새 정의로(신화 ×3, 돌파는 optVal), 나머지 줄·돌파·잠금 유지
+      for (const it of s.eq.items) { if (!it.u || it.g < 4 || it.h) continue; const u = G.eqUnique(it.u); const l = u && (u.leg || [])[0]; const x = it.o && it.o[0]; if (!l || !x || x[1] !== 5 || x[0] === l[0] || !/^(e_|atk$)/.test(x[0])) continue;
+        it.o[0] = [l[0], 5, it.g === 5 ? Math.round(l[1] * C.mythMult(l[0]) * 10000) / 10000 : l[1]]; }
+      s.eq.capV = 10; }
     if (s.estone == null) s.estone = 0;
     return s.eq;
   };

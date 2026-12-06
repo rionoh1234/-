@@ -8,7 +8,7 @@
   G.heroStats = function (s, id) {
     const h = s.heroes[id]; const ch = byId(id);
     const sb = G.heroBonus(s, id); const eb = Object.assign({}, G.eqBonus(s)); const xb = G.exBonus(s, id); for (const k in xb) eb[k] = (eb[k] || 0) + xb[k];
-    sb.cdmg = (sb.cdmg || 0) + 0.10 * G.relicLv(s, 'eye') + (eb.cdmg || 0); sb.cdr = (sb.cdr || 0) + 0.01 * G.relicLv(s, 'sand') + (eb.cdr || 0);
+    sb.cdmg = (sb.cdmg || 0) + 0.10 * G.relicLv(s, 'eye') + (eb.cdmg || 0) + (eb['c_' + ch.elem] || 0); sb.cdr = (sb.cdr || 0) + 0.01 * G.relicLv(s, 'sand') + (eb.cdr || 0);
     for (const k of ['def', 'crit', 'aspd', 'heal', 'dr']) if (eb[k]) sb[k] = (sb[k] || 0) + eb[k];
     sb.crit = (sb.crit || 0) + 0.01 * G.relicLv(s, 'scope');   // 유물 사냥꾼의 조준경
     // 상한 초과분 전환 (C.OVERFLOW): 치명타 확률 → 치명타 피해, 쿨타임 감소 → 스킬 피해, 받는 피해 감소 → 체력
@@ -17,7 +17,7 @@
       cdr: Math.max(0, sb.cdr - O.cdr.cap), dr: Math.max(0, (sb.dr || 0) - O.dr.cap) };
     sb.cdr = Math.min(O.cdr.cap, sb.cdr);
     const rm = G.relicMult(s); rm.atk *= 1 + (eb.atk || 0) + (eb['e_' + ch.elem] || 0);   // 속성 영웅 공격력(장비, 2026-11-20 복원)
-    rm.hp *= 1 + (eb.hp || 0) + over.dr * O.dr.r;
+    rm.hp *= 1 + (eb.hp || 0) + (eb['h_' + ch.elem] || 0) + over.dr * O.dr.r;   // 속성 영웅 체력·치명타 피해(갑옷·장신구 고정 줄, 2026-12-06)
     const st = C.charStats(ch, s.up, h ? h.lb : 0, G.codex(s), sb, rm); if (G.heroLv) { const lm = C.lvMult(G.heroLv(s, id)); st.hp = Math.round(st.hp * lm); st.atk = Math.round(st.atk * lm); st.def = Math.round(st.def * lm); }
     if (C.HERO_ATK && C.HERO_ATK[id]) st.atk = Math.round(st.atk * C.HERO_ATK[id]);   // 영웅 레벨(2026-10-30)
     st.skillOver = over.cdr * O.cdr.r; st.over = over; return st;

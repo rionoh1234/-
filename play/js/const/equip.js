@@ -28,6 +28,10 @@
     e_fire: { kr: '화염 영웅 공격력', base: 0.15, u: '%' }, e_water: { kr: '서리 영웅 공격력', base: 0.15, u: '%' }, e_wind: { kr: '질풍 영웅 공격력', base: 0.15, u: '%' },
     e_light: { kr: '빛 영웅 공격력', base: 0.15, u: '%' }, e_dark: { kr: '어둠 영웅 공격력', base: 0.15, u: '%' },
   };
+  // 2026-12-06 사용자 '무기는 속성 공격력, 방어구는 속성 영웅 체력, 장신구는 속성 영웅 치명타 피해': 레전드 고정 줄 전용(무작위 줄로는 안 나옴 — EQ_FIXED_ONLY)
+  for (const [e, n] of [['fire', '화염'], ['water', '서리'], ['wind', '질풍'], ['light', '빛'], ['dark', '어둠']]) {
+    C.EQ_OPTS['h_' + e] = { kr: n + ' 영웅 체력', base: 0.15, u: '%' }; C.EQ_OPTS['c_' + e] = { kr: n + ' 영웅 치명타 피해', base: 0.15, u: '%p' }; }
+  C.EQ_FIXED_ONLY = /^[hc]_/;
   C.CAPPED_OPTS = ['cdr', 'dr', 'ls'];   // 2026-12-04 치명타 확률 복귀(상한 삭제), 흡혈 삭제(사용자 '의미도 없는데')   // 2026-10-25: 상한 있는 옵션은 장비·전용장비 옵션에서 삭제(종류 정의는 표시·이전용으로 남김)
   C.ELEM_OPT = { e_fire: 'atk', e_water: 'skill', e_wind: 'basic', e_light: 'ult', e_dark: 'cdmg' };   // 2026-11-15: 속성 영웅 공격력 옵션 삭제. 이전 대상 둘째 후보(첫째는 공격력) · 유니크 고유 장비의 대체 종류
   C.OPT_SWAP = { ls: 'crit', cdr: 'skill', dr: 'hp', e_fire: 'atk', e_water: 'atk', e_wind: 'atk', e_light: 'atk', e_dark: 'atk' };   // 삭제된 옵션의 이전 대상. 속성 옵션은 공격력(이미 공격력 줄이 있으면 C.ELEM_OPT)
@@ -35,8 +39,9 @@
   C.ELEM_LEG = { e_fire: ['atk', 0.67], e_wind: ['basic', 0.69], e_water: ['skill', 1.58], e_light: ['ult', 3.0], e_dark: ['cdmg', 3.5] };   // 전설 줄 환산(옛 수치 × 배율) — 공격력과 같은 효율이 되는 값(측정). 실제 수치는 data/uniques.js에 적혀 있고 이 표는 기록·점수 가중치용
   // 비교 점수 가중치(G.eqScore): 옵션 수치 ÷ 기본값에 곱함 = 공격력 옵션 대비 실제 효율. 스킬·궁극기·치명타 피해는 같은 '기본값 대비 수치'라도 효과가 작고, 그만큼 전설 줄 수치를 키워 놓았으므로 점수에서는 되돌려 맞춤
   C.OPT_W = { gold: 0.5, basic: +(0.67 / 0.69 * 0.12 / 0.10).toFixed(2), skill: +(0.67 / 1.58).toFixed(2), ult: +(0.67 / 3.0 * 0.12 / 0.10).toFixed(2), cdmg: +(0.67 / 3.5 * 0.15 / 0.10).toFixed(2) };
+  for (const e of ['fire', 'water', 'wind', 'light', 'dark']) C.OPT_W['c_' + e] = 0.5;   // 속성 치명타 피해 고정 줄(레전드 +160%p)이 예전 속성 공격력 줄(+80%)과 같은 점수가 되게
   C.optGone = function (k) { return C.CAPPED_OPTS.includes(k); };   // 2026-11-20 속성 영웅 공격력 옵션 복원(ELEM_OPT는 기록용)   // 더는 나오지 않는 옵션
-  C.EQ_OPT_KEYS = Object.keys(C.EQ_OPTS).filter(k => !C.optGone(k));
+  C.EQ_OPT_KEYS = Object.keys(C.EQ_OPTS).filter(k => !C.optGone(k) && !C.EQ_FIXED_ONLY.test(k));
   // 상한 초과분 전환(2026-10-25): 상한을 넘긴 만큼을 상한 없는 능력치로 바꿔 줌. r = 초과 1당 전환량(옵션 기본값 비율 × 배율 — 아래 측정으로 결정)
   C.OVERFLOW = {
     cdr: { cap: 0.6, to: 'skill', r: T.ofs != null ? T.ofs : 2.5 },    // 쿨타임 감소 1%p 초과 → 스킬 피해 +2.5% (기본값 비 5의 절반)

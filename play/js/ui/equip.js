@@ -15,7 +15,7 @@ function bindReroll(kind, it, reopen) {
   const go = $('#rr-go'); if (go) go.onclick = () => { const r = G.optReroll(S, kind, it); if (r.err) { toast(r.err); return; } save(true); renderTop(); if (kind === 'eq' && G.eqIsOn(S, it) || kind === 'ex' && G.exIsOn(S, it)) partyChanged(true); reopen(); };
 }
 // 고유 장비 속성 칩: 전설·고유 옵션의 속성 키(e_*) 기준, 레전드 이상은 없으면 '무속성'
-function eqElemChips(it) { const els = [...new Set((it.o || []).filter((x, i) => G.eqFixed(it, i) && /^e_/.test(x[0])).map(x => x[0].slice(2)))]; return els.map(e => `<span class="elchip e-${e}">${elemDot(e)}${C.ELEM_NAME[e]}</span>`).join(''); }   // 2026-11-20 속성 장비 복원 — 전설 줄 속성만 표시(무속성 꼬리표는 붙이지 않음)   // 2026-11-15: 장비에 속성이 없어져(속성 영웅 공격력 옵션 삭제) 속성 꼬리표를 표시하지 않음 — 남겨 두면 레전드 전부에 '무속성'이 붙음
+function eqElemChips(it) { const els = [...new Set((it.o || []).filter((x, i) => G.eqFixed(it, i) && /^[ehc]_/.test(x[0])).map(x => x[0].slice(2)))]; return els.map(e => `<span class="elchip e-${e}">${elemDot(e)}${C.ELEM_NAME[e]}</span>`).join(''); }   // 2026-11-20 속성 장비 복원 — 전설 줄 속성만 표시(무속성 꼬리표는 붙이지 않음)   // 2026-11-15: 장비에 속성이 없어져(속성 영웅 공격력 옵션 삭제) 속성 꼬리표를 표시하지 않음 — 남겨 두면 레전드 전부에 '무속성'이 붙음
 function eqCard(it, o) {
   o = o || {}; if (!it) return `<div class="eqcard empty"><span class="tiny">비어 있음</span></div>`;
   const m = o.mult || 1; const better = !o.noCmp && G.eqBetter(S, it);

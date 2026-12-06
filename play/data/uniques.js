@@ -15,6 +15,8 @@
 //   이전 정의 scratchpad/uniques_pre_unify.js. 가진 장비는 state/equip.js ensureEq capV 5에서 전설·신화 줄을 새 정의로 다시 만듦(일반 줄·등급·돌파 유지)
 // 2026-11-24 사용자 '각 속성 공격력 말고는 다 정해지지 않은 옵션으로, 전부 주사위로': 속성 레전드 = 속성 공격력 1줄(L, 고정)만 남기고 나머지 4줄(신화면 5줄)은 무작위 종류·등급(재설정으로 굴림).
 //   무속성 레전드(37·18·27)·유니크(g 3)는 고정 줄 없이 전부 무작위. myth: 1 = 신화 등급업 가능(신화 = 속성 줄 ×mythMult + 무작위 1줄 추가). 이전 정의 scratchpad/pre_rand/uniques.js
+// 2026-12-06 사용자 '무기는 속성 공격력, 방어구는 속성 영웅 체력, 장신구는 속성 영웅 치명타 피해': 갑옷 고정 줄 = 속성 영웅 체력 80%, 장신구 = 속성 영웅 치명타 피해 160%p(신화 ×3).
+//   160%p = 12/06 세이브(바람 신화 3부위)에서 바꾸기 전과 총 피해가 같아지는 값(scratchpad eqel.js). 무속성(18·27)은 전원 체력 68%·치명타 피해 136%p(속성 줄의 85%). 가진 장비는 state/equip.js capV 10
 (typeof window !== "undefined" ? window : globalThis).EQ_UNIQUES = [
   // 무기
   { id: 1, p: 'wpn', g: 3, name: '용살자의 대검', k: [] },
@@ -36,12 +38,12 @@
   { id: 14, p: 'arm', g: 3, name: '그림자 망토', k: [] },
   { id: 15, p: 'arm', g: 3, name: '순례자의 가죽 갑옷', k: [] },
   { id: 16, p: 'arm', g: 3, name: '용비늘 흉갑', k: [] },
-  { id: 17, p: 'arm', g: 4, name: '대천사의 성의', leg: [['e_light', 0.8]], myth: 1, k: [] },
-  { id: 18, p: 'arm', g: 4, name: '불사왕의 갑주', leg: [['atk', 0.68]], myth: 1, k: [] },   // 무속성 — 공격력 68%(속성 줄 80%의 85%)
-  { id: 19, p: 'arm', g: 4, name: '천공의 깃털 갑옷', leg: [['e_wind', 0.8]], myth: 1, k: [] },
-  { id: 32, p: 'arm', g: 4, name: '심해 군주의 비늘갑', leg: [['e_water', 0.8]], myth: 1, k: [] },
-  { id: 20, p: 'arm', g: 4, name: '심연의 흑철갑', leg: [['e_dark', 0.8]], myth: 1, k: [] },
-  { id: 34, p: 'arm', g: 4, name: '염룡의 비늘 갑주', leg: [['e_fire', 0.8]], myth: 1, k: [] },
+  { id: 17, p: 'arm', g: 4, name: '대천사의 성의', leg: [['h_light', 0.8]], myth: 1, k: [] },
+  { id: 18, p: 'arm', g: 4, name: '불사왕의 갑주', leg: [['hp', 0.68]], myth: 1, k: [] },   // 무속성 — 공격력 68%(속성 줄 80%의 85%)
+  { id: 19, p: 'arm', g: 4, name: '천공의 깃털 갑옷', leg: [['h_wind', 0.8]], myth: 1, k: [] },
+  { id: 32, p: 'arm', g: 4, name: '심해 군주의 비늘갑', leg: [['h_water', 0.8]], myth: 1, k: [] },
+  { id: 20, p: 'arm', g: 4, name: '심연의 흑철갑', leg: [['h_dark', 0.8]], myth: 1, k: [] },
+  { id: 34, p: 'arm', g: 4, name: '염룡의 비늘 갑주', leg: [['h_fire', 0.8]], myth: 1, k: [] },
   // 장신구
   { id: 21, p: 'acc', g: 3, name: '황금 손의 반지', k: [] },
   { id: 22, p: 'acc', g: 3, name: '시간의 모래시계', k: [] },
@@ -49,11 +51,11 @@
   { id: 24, p: 'acc', g: 3, name: '성녀의 묵주', k: [] },
   { id: 25, p: 'acc', g: 3, name: '사냥꾼의 이빨', k: [] },
   { id: 26, p: 'acc', g: 3, name: '얼음 결정 부적', k: [] },
-  { id: 27, p: 'acc', g: 4, name: '별무리의 인장', leg: [['atk', 0.68]], myth: 1, k: [] },   // 무속성 — 공격력 68%
+  { id: 27, p: 'acc', g: 4, name: '별무리의 인장', leg: [['cdmg', 1.36]], myth: 1, k: [] },   // 무속성 — 공격력 68%
   // id 28 '마왕의 심장'(어둠+화염 장신구) 2026-11-23 삭제 — 사용자 '무속성 장신구(별무리의 인장)로 통합'. 가진 것은 state/equip.js ensureEq(m28)에서 27로 바뀜
-  { id: 29, p: 'acc', g: 4, name: '빛의 성배', leg: [['e_light', 0.8]], myth: 1, k: [] },
-  { id: 33, p: 'acc', g: 4, name: '서리여왕의 왕관', leg: [['e_water', 0.8]], myth: 1, k: [] },
-  { id: 30, p: 'acc', g: 4, name: '바람의 눈', leg: [['e_wind', 0.8]], myth: 1, k: [] },
-  { id: 35, p: 'acc', g: 4, name: '불사조의 깃털', leg: [['e_fire', 0.8]], myth: 1, k: [] },
-  { id: 36, p: 'acc', g: 4, name: '그림자 군주의 반지', leg: [['e_dark', 0.8]], myth: 1, k: [] },
+  { id: 29, p: 'acc', g: 4, name: '빛의 성배', leg: [['c_light', 1.6]], myth: 1, k: [] },
+  { id: 33, p: 'acc', g: 4, name: '서리여왕의 왕관', leg: [['c_water', 1.6]], myth: 1, k: [] },
+  { id: 30, p: 'acc', g: 4, name: '바람의 눈', leg: [['c_wind', 1.6]], myth: 1, k: [] },
+  { id: 35, p: 'acc', g: 4, name: '불사조의 깃털', leg: [['c_fire', 1.6]], myth: 1, k: [] },
+  { id: 36, p: 'acc', g: 4, name: '그림자 군주의 반지', leg: [['c_dark', 1.6]], myth: 1, k: [] },
 ];
