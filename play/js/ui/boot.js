@@ -101,7 +101,42 @@ async function verCheck() {
     verAsked = true; whenModalFree(() => { modal(`<h2>새 버전이 있습니다</h2><div style="margin:8px 0 14px;font-size:13px;color:var(--fg2)">v${m[1]} 업데이트가 게시되었습니다. 진행은 저장한 뒤 다시 불러옵니다.</div><button class="btn p" style="width:100%" id="nv-go">지금 업데이트</button><button class="btn" style="width:100%;margin-top:8px" id="nv-later">나중에</button>`);
       $('#nv-go').onclick = () => { save(); try { cloudSave(true); } catch (e) { } setTimeout(() => location.reload(), 800); }; $('#nv-later').onclick = closeModal; }); } catch (e) { }
 }
+function openGuildPreview() {
+  NOSAVE = true;
+  S = G.newState(Date.now());
+  S.maxClear = 1049;
+  S.stage = 1050;
+  S.gold = 850000;
+  S.crystal = 12000;
+  S.xpot = 8000;
+  S.xstone = 5000;
+  S.estone = 5000;
+  const showcase = [115, 105, 103, 102, 63, 69];
+  for (const id of showcase) {
+    G.addHero(S, id);
+    S.heroes[id].asc = 2;
+    S.heroes[id].lv = 24;
+    S.heroes[id].shards = 20;
+    G.exAdd(S, G.exMake(S, id, 2, Math.random));
+    G.exAdd(S, G.exMake(S, id, 4, Math.random));
+  }
+  for (const ch of CHARS.filter(ch => ch.star === 1 && ch.elem === 'fire').slice(0, 3)) {
+    for (let n = 0; n < 3; n++) G.addHero(S, ch.id);
+  }
+  S.seal = 10;
+  G.giveUsh(S, {u_fire: 100});
+  S.party = showcase.slice(0, 5);
+  G.eqPull(S, 10);
+  G.refill(S, Date.now());
+  featuredHero = 115;
+  setTab('heroes');
+  window.addEventListener('resize', () => { if (onBattle()) BC.resize(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) BC.pause(); else if (onBattle()) BC.start();
+  });
+}
 async function boot() {
+  if (new URLSearchParams(location.search).get('preview') === 'guild') return openGuildPreview();
   $('#main').innerHTML = '<div class="card muted" style="margin-top:20px;text-align:center">불러오는 중…</div>';
   const sa = savedAcct();   // 로그인해 둔 기기는 연결을 더 오래 기다리고(12초), 그래도 안 되면 그 계정의 기기 저장으로 이어 함(ui/core.js offlineOpen) — 새 게임으로 떨어지지 않게
   if (await dbConnect(sa ? 12000 : 4000)) { const a = await autoLogin(); S = a === undefined ? await loginScreen() : a; }

@@ -1,0 +1,27 @@
+/* Portrait gallery shares the real inventory, growth and formation controls. */
+#main:has(.guild-show){background:linear-gradient(160deg,#26342e,#131e20 40%,#1d2223);padding-top:4px}
+.guild-show{position:relative;isolation:isolate;overflow:hidden;height:clamp(300px,53dvh,640px);border:1px solid #a39172;border-radius:9px;background:#151d26;color:#fff8ea}
+.guild-paint{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.guild-show::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#10151efc,transparent 50%),linear-gradient(90deg,#0d122323,transparent 58%);pointer-events:none}
+.guild-show.sprite-show{background:url('../img/ui/guild.png') center/cover;image-rendering:pixelated}
+.sprite-show .guild-paint{object-fit:contain;width:70%;height:68%;left:15%;top:4%;image-rendering:pixelated}
+.guild-caption{position:absolute;bottom:82px;left:14px;right:10px;text-shadow:0 2px 4px #08101b,0 0 9px #151827}
+.guild-caption span:not(.elem){display:block}.guild-caption .stars{color:#ffda7e;letter-spacing:.17em;margin-bottom:5px}.guild-caption h2{color:#fff9ee;font-size:clamp(36px,10cqw,50px);letter-spacing:-.055em;margin:0;text-align:left}.guild-caption p{margin:4px 0;font-size:13px;font-weight:650}
+.guild-strip{position:absolute;inset:auto 0 0;display:flex;overflow-x:auto;gap:5px;padding:4px 8px 8px;scrollbar-width:thin;scrollbar-color:#bda67a transparent}
+.guild-thumb{position:relative;flex:0 0 calc((100% - 26px)/5.3);max-width:76px;height:62px;min-width:0;border:1px solid #877c67;background:#212c32;border-radius:5px;padding:0;overflow:hidden}
+.guild-thumb img{width:100%;height:100%;object-fit:contain}.guild-thumb img.collection-art{object-fit:cover}.guild-thumb span{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#111724ea);padding:7px 2px 2px;color:white;font-size:10px;font-weight:750}.guild-thumb[aria-pressed=true]{border:2px solid #ffda7e}
+.guild-expand{position:absolute;top:10px;right:10px;min-height:36px;padding:4px 10px;border:1px solid #d3bd8b;background:#151923d6;color:#ffefd3;border-radius:4px;font-weight:700}
+.guild-power,.guild-actions{display:flex;align-items:center;gap:4px}.guild-power{justify-content:space-between;margin:8px 2px;font-size:12px;color:#e1d4b9}.guild-power strong{color:#f8e0a9;font-size:16px}.guild-actions{margin-bottom:12px}.guild-actions button{flex:1;min-width:0;padding-inline:2px;font-size:12px}
+#tabs{background:linear-gradient(#423526,#272524);border-top:2px solid #a88a59}
+#tabs button.on{background:linear-gradient(#8163358a,#42321c);color:#ffe09e}
+.hall-temple{--scene:url('../img/ui/guild-sanctuary.png')}
+.guild-stats,.guild-skills{display:grid;gap:5px;margin:0 0 8px}
+.guild-stats{grid-template-columns:repeat(3,minmax(0,1fr));padding:9px 0;border-block:1px solid #4c4b42}
+.guild-stats div{padding-left:11px;border-left:1px solid #494d46}.guild-stats div:first-child{border:0}
+.guild-stats dt,.guild-skill small{color:#c8bca7;font-size:11px}.guild-stats dd{margin:2px 0 0;color:#fff1d8;font-weight:750;font-variant-numeric:tabular-nums}
+.guild-skills{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));margin-bottom:14px}
+.guild-skill{display:flex;align-items:center;gap:7px;text-align:left;min-height:46px;padding:5px;border:1px solid #4c554f;border-radius:5px;background:#222d2e;color:#f1e6d5}
+.guild-skill i,.guild-skill svg{width:31px;height:31px;flex:none;background-size:cover;image-rendering:pixelated;border-radius:3px}
+.guild-skill small,.guild-skill b{display:block}.guild-skill b{font-size:12px;line-height:1.25}
+.guild-actions button,.guild-expand{min-height:44px}
+.hall-heading.hall-temple{min-height:clamp(155px,46cqw,240px);image-rendering:pixelated}
