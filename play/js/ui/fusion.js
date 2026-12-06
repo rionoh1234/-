@@ -15,10 +15,10 @@ function renderFusion(m) {
   const outs = CHARS.filter(c => c.star === ST + 1 && c.elem === E); const own2 = outs.filter(c => S.heroes[c.id]).length;
   const slot = (i) => { const id = fuse.sel[i]; return id ? `<div class="fslot filled e-${E}" data-id="${id}" data-i="${i}"><img src="${imgOf(id)}" alt="${byId(id).name}"><span class="n">${i + 1}</span></div>` : `<div class="fslot"><span class="n">${i + 1}</span>★${ST}</div>`; };
   const perElem = C.ELEMS.map(e => matN(e, ST));
-  m.innerHTML = `${viewSeg('hero', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}<header class="hall-heading hall-forge"><h2>영웅 조합</h2><button class="eyebrow srcb" data-src="seal">별의 인장 ${ico('seal')} ${S.seal || 0}<i></i></button></header>
+  m.innerHTML = `${viewSeg('hero', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}<header class="hall-heading hall-temple"><h2>영웅 조합</h2><button class="eyebrow srcb" data-src="seal">별의 인장 ${ico('seal')} ${S.seal || 0}<i></i></button></header>
     <div class="seg" style="margin-bottom:8px"><button class="${ST === 1 ? 'on' : ''}" data-fstar="1">★1 ${C.fusionN(1)}명 → ★2</button><button class="${ST === 2 ? 'on' : ''}" data-fstar="2">★2 ${C.fusionN(2)}명 → ★3</button></div>
     <div class="hfilt even5" style="margin-bottom:10px">${C.ELEMS.map((e, i) => `<button class="fchip ${E === e ? 'on' : ''}" data-elem="${e}">${elemDot(e)}${C.ELEM_NAME[e]} <span class="tiny num">${perElem[i]}</span></button>`).join('')}</div>
-    <div class="fcard">
+    <div class="fcard hall-temple">
       <div class="fslots ${N > 3 ? 'five' : ''}">${Array.from({ length: N }, (_, i) => slot(i)).join('')}<svg class="farrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         <div class="fout e-${E} ${ST === 2 ? 'gold' : ''}"><span class="q">?</span>${stars(ST + 1)}</div></div>
       <div class="fnote"><b>${C.ELEM_NAME[E]} ★${ST + 1}</b> <span class="num">${own2}/${outs.length}</span> · <b class="num">${Math.round((C.FUSION_RATE[ST] || 1) * 100)}%</b> · <button class="srcb" data-src="u_${E}"><b style="color:${G.ushOf(S, E) >= U ? `var(--e-${E})` : 'var(--bad)'}">${ico('ush', 'u-' + E)} ${U}</b> <span class="num">/ ${fmt(G.ushOf(S, E))}</span><i></i></button>${SL ? ` · <b style="color:${seal >= SL ? 'var(--gold3)' : 'var(--bad)'}">${ico('seal')} ${SL}</b> <span class="num">/ ${seal}</span>` : ''}</div>
