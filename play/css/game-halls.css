@@ -24,6 +24,7 @@
 .hall-forge { --scene: url('../img/ui/forge.png'); }
 .hall-summon { --scene: url('../img/ui/summon.png'); }
 .hall-archive { --scene: url('../img/ui/archive.png'); }
+.hall-temple { --scene: url('../img/ui/temple.png'); }
 .hall-gate { --scene: url('../img/bg/sky_ruins.jpg'); }
 .hall-heading h2 { margin: 0; font-size: clamp(26px,8cqw,38px); color: #fff6e7; text-shadow: 0 2px 6px #1119; }
 .hall-heading > span, .hall-heading .num { color: #bde7dc; font-weight: 700; }
@@ -61,7 +62,7 @@
 .dgr.equip { --land:url('../img/ui/forge.png'); }
 #main .dgban { min-height: 104px; border-radius: 8px; }
 #main .dgban .art { opacity: .9; }
-#main .fcard { background: linear-gradient(0deg,#11191ef2 20%,#1d1525b5), url('../img/ui/forge.png') center 60% / cover; border-color: #82694c; }
+#main .fcard { background: linear-gradient(0deg,#11191ef2 20%,#1d1525b5), var(--scene,url('../img/ui/forge.png')) center 60% / cover; border-color: #82694c; }
 #main .fslots { padding-block: 12px; }
 #main .fout { box-shadow: 0 0 16px #d8aa4c3d; }
 #main .dexsum { padding: 10px; background: linear-gradient(90deg,#293d3b,#1b242b); border-left: 2px solid #98cbb7; border-radius: 3px; }
