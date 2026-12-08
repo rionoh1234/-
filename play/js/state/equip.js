@@ -101,12 +101,16 @@
     eq.dex[u.id] = 1; return { id: eq.seq++, p: u.p, g: u.g, b: 0, u: u.id, o: G.eqUOpts(u, u.g, rng) };
   };
   G.eqMake = function (s, grade, rng, part) {
-    const eq = G.ensureEq(s); part = part || C.EQ_PARTS[Math.floor(rng() * C.EQ_PARTS.length)];
+    const eq = G.ensureEq(s), anyPart = !part; part = part || C.EQ_PARTS[Math.floor(rng() * C.EQ_PARTS.length)];
     const roll = (k) => { const t = Math.floor(rng() * 5); return [k, t, Math.round(C.EQ_OPTS[k].base * C.EQ_TIER_MULT[t] * (0.9 + rng() * 0.2) * 10000) / 10000]; };   // 옵션 등급 D~S 균등
     if (grade >= 3) { // 유니크·레전드 = 고유 장비: 옵션 종류 고정, 등급·수치만 무작위. 도감에 기록
-      const pool = (g.EQ_UNIQUES || []).filter(u => u.g === grade && u.p === part);
+      // 2026-12-08 사용자 '풀돌파되면 더 이상 안 나오게': 신화 +5(MYTH_LB.max)를 가진 종류는 소환·드롭·장비 조합 후보에서 뺌.
+      //   그 부위가 전부 풀돌파면 다른 부위에서(부위를 지정한 장비 조합은 제외), 모든 종류가 풀돌파면 예전처럼 전체에서 고름
+      const mx = new Set(eq.items.filter(x => x.g === 5 && (x.lb || 0) >= C.MYTH_LB.max).map(x => x.u));
+      const U = (g.EQ_UNIQUES || []).filter(u => u.g === grade), open = U.filter(u => !mx.has(u.id));
+      let pool = open.filter(u => u.p === part); if (!pool.length && anyPart) pool = open; if (!pool.length) pool = U.filter(u => u.p === part);
       if (pool.length) { const u = pool[Math.floor(rng() * pool.length)]; eq.dex[u.id] = 1; eq.got = eq.got || {}; eq.got[u.id] = (eq.got[u.id] || 0) + 1;   // got: 고유 장비 종류별 누적 획득 수(2026-10-25, 확률 점검용)
-      return { id: eq.seq++, p: part, g: grade, b: 0, u: u.id, o: G.eqUOpts(u, grade, rng) }; }   // 전설 옵션은 등급 5(L)
+      return { id: eq.seq++, p: u.p, g: grade, b: 0, u: u.id, o: G.eqUOpts(u, grade, rng) }; }   // 전설 옵션은 등급 5(L)
     }
     const keys = C.EQ_OPT_KEYS.slice(); const o = [];
     for (let i = 0; i < grade + 1; i++) o.push(roll(keys[Math.floor(rng() * keys.length)]));   // 종류 중복 허용(2026-11-24)

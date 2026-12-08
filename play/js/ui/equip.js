@@ -85,8 +85,8 @@ function renderEqGacha(m) {
 // 레전드 도감 미리보기: 부위별 5종, 보유 수 n/3(신화 재료), 신화는 분홍 테두리, 미보유는 어둡게
 function legDex() {
   const eq = G.ensureEq(S); const L = (window.EQ_UNIQUES || []).filter(u => u.g === 4);
-  const cell = (u) => { const n = eq.items.filter(x => x.u === u.id && x.g === 4).length, my = eq.items.some(x => x.u === u.id && x.g === 5), seen = eq.dex[u.id];
-    return `<div class="ld ${my ? 'my' : ''} ${seen ? '' : 'no'}" data-u="${u.id}">${eqIco({ u: u.id }, 'ldi') || `<svg class="ldp"><use href="#i-${u.p}"/></svg>`}<b>${u.name}</b><span class="num ${n >= C.MYTH_NEED ? 'ok' : ''}">${my ? '신화' : n + '/' + C.MYTH_NEED}</span></div>`; };
+  const cell = (u) => { const n = eq.items.filter(x => x.u === u.id && x.g === 4).length, my = eq.items.some(x => x.u === u.id && x.g === 5), mx = eq.items.some(x => x.u === u.id && x.g === 5 && (x.lb || 0) >= C.MYTH_LB.max), seen = eq.dex[u.id];
+    return `<div class="ld ${my ? 'my' : ''} ${seen ? '' : 'no'}" data-u="${u.id}">${eqIco({ u: u.id }, 'ldi') || `<svg class="ldp"><use href="#i-${u.p}"/></svg>`}<b>${u.name}</b><span class="num ${n >= C.MYTH_NEED ? 'ok' : ''}">${mx ? '풀돌파' : my ? '신화' : n + '/' + C.MYTH_NEED}</span></div>`; };
   return `<div class="card legdex" style="margin-top:10px"><h3 style="margin:0 0 8px">레전드 <span class="muted num">${L.filter(u => eq.dex[u.id]).length}/${L.length}</span></h3><div class="ldrow">${C.EQ_PARTS.map(p => L.filter(u => u.p === p).map(cell).join('')).join('')}</div></div>`;
 }
 function showEqPull(r) {
