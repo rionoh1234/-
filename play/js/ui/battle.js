@@ -522,16 +522,14 @@ function feed(html) { // 전장 좌측 상단 획득 알림: 최대 4줄, 3초 �
 }
 
 function renderBattle(m) {
-  m.innerHTML = `<div class="expedition"><canvas class="landscape" aria-hidden="true"></canvas><div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
+  m.innerHTML = `<div class="expedition"><canvas class="landscape" aria-hidden="true"></canvas><div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-auto"><svg width="16" height="16"><use href="#i-skull"/></svg><span></span></button><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
     <div id="fieldwrap"><canvas id="field" width="360" height="325"></canvas><div id="bstat" aria-hidden="true"></div><div id="feed"></div><div id="ultban" aria-hidden="true"><div class="ui"></div><div class="ut"><small></small><b></b><span class="ud"></span></div></div></div>
-    <section id="encounter" aria-label="보스 도전"><button class="btn" id="b-auto"><svg width="16" height="16"><use href="#i-skull"/></svg><span></span></button></section>
-    <div id="pstrip"></div><button class="battle-details" aria-pressed="false">상세</button><button class="manage-party">편성 · 강화 ⌄</button></div>
+    <div id="pstrip"></div><button class="battle-details" aria-pressed="false">상세</button></div>
     <div id="killov"><div id="presets"></div></div>
     <div class="card" id="uppanel"></div>
     <div class="card" id="relicpanel"></div>`;
   const details = m.querySelector('.battle-details');
-  details.onclick = () => details.setAttribute('aria-pressed', m.querySelector('.expedition').classList.toggle('detailed'));
-  m.querySelector('.manage-party').onclick = () => m.querySelector('#killov').scrollIntoView({block:'start'});
+  details.onclick = () => { details.setAttribute('aria-pressed', m.querySelector('.expedition').classList.toggle('detailed')); fitField(); };   // 상세를 켜면 출전 줄이 높아짐 → 전장을 다시 맞춤
   $('#b-exit').onclick = () => { if (BC.ctx.kind !== 'dungeon' && BC.ctx.kind !== 'tower' && BC.ctx.kind !== 'dummy') return; BC.ctx = { kind: 'stage' }; BC.st = null; BC.rebuild(false); renderBattleHead(); save(); };   // 던전·탑 도중 나가기(예전에는 '이전 스테이지' 버튼이 겸했음)
   $('#b-speed').onclick = () => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; save(); renderBattleHead(); };
   $('#b-auto').onclick = () => { S.autoBoss = S.autoBoss === false; if (BC.st) BC.st.params.autoBoss = S.autoBoss !== false; save(); renderBattleHead(); };
@@ -567,15 +565,20 @@ function renderPresets() {
     partyChanged(); renderBattleHead(); renderPresets(); toast(`${nm} 편성`); });
   $('#pset-save').onclick = () => { presetSave = !presetSave; renderPresets(); };
 }
+// 2026-12-12 사용자 '편성·강화 버튼 지우고 프리셋이랑 강화·유물 그냥 계속 보이게': 전투 장면 높이 = 화면에서 프리셋 줄·스탯 강화·유물(접힌 높이)을 뺀 나머지 — 스크롤 없이 한 화면. 패널을 펼치면 장면은 그대로 두고 아래로 스크롤.
+// 전장(캔버스)은 제목 줄과 출전 줄 사이에 들어가게 세로를 맞춤(최대 0.72 비율, 최소 FIT.min). 넓은 화면에서는 왼쪽 #bpane 기준
+const FIT = { min: 150, scene: 300 };
 function fitField() {
-  if (!$('#field')) return;
-  const height = Math.round(F.W * 0.72);
-  if (F.H !== height) {
-    F.setH(height);
-    RPG.BG?.setH?.(height);
-    if (BC.st) BC.rebuild(true);
-  }
-  BC.resize();
+  const cv = $('#field'), sc = cv && cv.closest('.expedition'), last = $('#relicpanel'), m = sc && sc.parentElement; if (!sc || !last || !m.clientHeight) return;
+  let open = 0; for (const p of [$('#uppanel'), last]) if (p && p.classList.contains('open')) { const h = p.querySelector('.phead'); open += p.offsetHeight - (h ? h.offsetHeight : 0); }
+  const below = last.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom - open;   // 장면 아래 줄들의 접힌 높이(여백 포함)
+  sc.style.height = Math.max(FIT.scene, Math.floor(m.clientHeight - below - 6)) + 'px';
+  sc.style.setProperty('--strip-h', $('#pstrip').offsetHeight + 'px');   // '상세' 버튼 자리(css/guild.css .battle-details)
+  const r = sc.getBoundingClientRect(), top = $('#bhead').getBoundingClientRect().bottom - r.top + 4, bot = $('#pstrip').getBoundingClientRect().top - r.top - 4, w = cv.clientWidth || F.W;
+  const nh = Math.max(FIT.min, Math.min(Math.round(F.W * 0.72), Math.round((bot - top) * F.W / w)));
+  if (Math.abs(nh - F.H) >= 4) { F.setH(nh); RPG.BG?.setH?.(nh); if (BC.st) BC.rebuild(true); }
+  fitTitle(); BC.resize();
+  $('#fieldwrap').style.top = Math.round((top + bot) / 2) + 'px';   // CSS가 translateY(-50%)로 가운데를 맞춤
 }
 window.addEventListener('resize', () => { if (onBattle()) setTimeout(fitField, 50); });
 // 상태 아이콘(2026-11-15, 사용자 '보스에 걸린 디버프·버프를 시간 바 아래에, 영웅 버프는 초상화 아래 작은 아이콘으로'): 전투 엔진의 지속 효과(u.b · 보호막 · 흡혈 강화)를 그대로 읽음
@@ -643,7 +646,8 @@ function updPStrip() {
 // 보스 배너 아랫줄: 보스 이름이 아직 없으면(보스 등장 전) 지금 싸우는 곳 이름 — 'BOSS / BOSS'로 겹쳐 나오던 것 수정(2026-11-19)
 function ctxTitle() { const k = BC.ctx.kind; return k === 'tower' ? `무한의 탑 ${BC.ctx.floor}층` : k === 'dungeon' ? C.DG[BC.ctx.dkind].name : k === 'raid' ? '주간 레이드' : k === 'dummy' ? '허수아비' : `스테이지 ${BC.curStage()}`; }
 // 제목이 꼬리표·버튼과 겹치면 글자를 줄임(28px → 최소 18px)
-function fitTitle() { const st = $('#bstage'); if (!st) return; st.style.fontSize = ''; let f = 28; while (st.scrollWidth > st.clientWidth + 1 && f > 18) { f -= 1; st.style.fontSize = f + 'px'; } }
+function fitTitle() { const st = $('#bstage'), bh = $('#bhead'); if (!st) return; bh.classList.remove('n1', 'n2', 'n3', 'n4');
+  for (const c of ['n1', 'n2', 'n3', 'n4']) { if (bh.scrollWidth <= bh.clientWidth + 1) break; bh.classList.add(c); } }   // 좁으면 차례로: 자동 도전 글자 → '필드 사냥 ·' → 켜짐 표시를 숨김 → 제목·배속 버튼 폭 축소(#bhead.n1~n4, css/guild.css)
 const SKULL = '<svg class="sfront" viewBox="0 0 16 16" aria-label="최고 단계"><path fill="currentColor" d="M8 1C4.1 1 1.5 3.6 1.5 7c0 2 .9 3.4 2.3 4.3V13c0 .6.4 1 1 1h.9v-1.4h1V14h2.6v-1.4h1V14h.9c.6 0 1-.4 1-1v-1.7c1.4-.9 2.3-2.3 2.3-4.3C14.5 3.6 11.9 1 8 1zM5.3 9.6a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm5.4 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zM8 9.7l.9 1.5H7.1z"/></svg>';   // 최고 단계 표식(해골)
 function renderBattleHead() {
   const st = $('#bstage'); if (!st || !$('#b-speed')) return;
@@ -662,19 +666,19 @@ function renderBattleHead() {
   // 꼬리표는 제목 오른쪽·배속 버튼 왼쪽에 2줄 격자(위→아래, 다 차면 왼쪽 옆 칸으로) — 2026-11-19 사용자 '재생·어둠을 ×3 왼쪽에 위아래 두 줄로, 3·4개면 옆으로'
   if (BC.ctx.kind === 'stage') {
     const region = C.CHAPTER_NAME[C.stageChapter(C.sOldI(BC.curStage()))];
-    head = `<small>필드 사냥 · ${head}</small>${region}`;
+    head = `<small><span class="pre">필드 사냥 · </span>${head}</small>${region}`;
   }
   st.innerHTML = head; const hc = $('#bchips'); if (hc) { hc.innerHTML = chips.join(''); hc.classList.toggle('one', chips.length <= 1); }
   const bh = $('#bhead'); bh.querySelectorAll('[data-gim]')   // 2026-12-12 사용자 '빼달라 했던 거 그대로 다시 빼줘': 12/06(v0543)에 뺀 '다음 상대' 패널·'출전 영웅' 제목을 D안에서도 삭제, 꼬리표는 제목 줄로
   bh.querySelectorAll('[data-gim]').forEach(b => b.onclick = () => openGim(b.dataset.gim));
   bh.querySelectorAll('[data-elinfo]').forEach(b => b.onclick = () => openElemInfo(b.dataset.elinfo));
-  fitTitle();
   renderPStrip();
   $('#b-speed').textContent = '×' + (S.speed || 1);
   const isStage = BC.ctx.kind === 'stage';   // 보스 도전 켬/끔은 스테이지에서만 의미가 있음 → 던전·탑에서는 그 자리에 나가기
   $('#b-auto').hidden = !isStage; $('#b-exit').hidden = !(BC.ctx.kind === 'dungeon' || BC.ctx.kind === 'tower' || BC.ctx.kind === 'dummy');
   $('#b-auto span').textContent = S.autoBoss !== false ? '자동 도전 켜짐' : '자동 도전 꺼짐';
   $('#b-auto').setAttribute('aria-pressed', S.autoBoss !== false ? 'true' : 'false');
+  fitTitle();   // 버튼 글자·켜짐 표시까지 넣은 뒤에 재야 함
 }
 function upValue(key) {
   const u = C.UP[key], lv = S.up[key] || 0;

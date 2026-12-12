@@ -35,15 +35,11 @@
 #bhead .stage small { margin-bottom: 3px; font-size: 11px; letter-spacing: .02em; }
 #bstage small em { color: inherit; }
 #bstage small .sfront { width: 12px; height: 12px; }
-#encounter {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   gap: 5px 8px; margin: 9px 0 12px; padding: 12px;
   border: 1px solid #495154; border-top-color: #b49a6c; border-radius: 8px;
   background: linear-gradient(125deg, #2d3033, #1a2229 80%); color: #f4f1e9;
 }
-#encounter #b-auto { grid-column: 2; grid-row: 2 / 4; min-height: 44px; border-radius: 6px; background: linear-gradient(#f1d49f, #cda970); color: #302415; }
-#encounter #b-auto[aria-pressed=false] { background: #303a43; color: #e5e6e8; }
-#encounter [hidden] { display: none; }
 #pstrip .ps { overflow: hidden; padding: 0 0 4px; gap: 2px; }
 #pstrip .pp { order: -2; height: clamp(75px,23cqw,112px); border-radius: 0; }
 #pstrip .hpb { order: -1; }

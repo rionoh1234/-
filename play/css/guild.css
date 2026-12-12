@@ -31,21 +31,24 @@
 #top,#tabs{background:linear-gradient(#473123,#211616);border-color:#d79746}
 #top :is(.res,button),#tabs button.on{background:#291d1c;border-color:#886036;color:#ffdf9b}
 .expedition,.altar{position:relative;height:100%;min-height:520px;isolation:isolate;image-rendering:pixelated;background:#19252e;overflow:hidden}
+.expedition{min-height:300px}
 .expedition.ruins{background:url(../img/ui/ruins.webp) center/100% 100%}
 .expedition #fieldwrap{position:absolute;inset:49% 0 auto;transform:translateY(-50%);border:0;border-radius:0;background:transparent}
-.expedition #bhead,.expedition #encounter,.expedition #pstrip,.manage-party,.altar header,.altar .hfilt,.altar .seg,.altar .fslots,.altar .fnote,.altar .ritual>.row{position:absolute;left:3%;right:3%;margin:0;z-index:1}
+.expedition #bhead,.expedition #pstrip,.altar header,.altar .hfilt,.altar .seg,.altar .fslots,.altar .fnote,.altar .ritual>.row{position:absolute;left:3%;right:3%;margin:0;z-index:1}
 .expedition #bhead{top:2%;padding:0;justify-content:space-between}
-#bhead #bstage,#bhead #b-speed,.manage-party,#encounter #b-auto,.altar h2,.altar .btn,.guild-expand,.guild-actions button,#main:has(.guild-show,.altar) .viewseg button{
+#bhead #bstage,#bhead #b-speed,#bhead #b-auto,.altar h2,.altar .btn,.guild-expand,.guild-actions button,#main:has(.guild-show,.altar) .viewseg button{
  background:linear-gradient(#57392c,#28191b 58%,#402621);border:2px solid #ffc869;box-shadow:0 0 0 2px #492616,inset 0 0 0 2px #875033,0 4px #361b11;color:#fff2cf;border-radius:8px;text-shadow:0 2px #180c09;font-weight:850}
 #bhead #bstage{flex:none;padding:5px 18px;text-align:center;font-size:20px;border-radius:18px}
 #bhead #bstage small{color:#ffe1a2;margin:0;font-size:10px}
 #bhead #b-speed{width:66px;color:#ffd95b;font-size:18px}
 #b-speed:before{content:'▶▶';letter-spacing:-4px;margin-right:6px;font-size:12px}
-.expedition #encounter{position:static;background:none;border:0;box-shadow:none;display:contents}
-#encounter #b-auto,.manage-party{position:absolute;bottom:2%;min-height:38px;padding:5px 15px;font-size:13px;right:3%;left:auto}
-#encounter #b-auto[aria-pressed=true]:after{content:'';width:24px;height:13px;border-radius:10px;background:radial-gradient(circle at 74% 50%,white 5px,transparent 6px),#67bb27}
-.manage-party{left:3%;right:auto}
-.expedition #pstrip{bottom:max(10%,60px);gap:6px;display:grid;grid-template-columns:repeat(5,1fr)}
+/* 2026-12-12 사용자: 자동 도전은 배속 버튼 왼쪽, 편성·강화 버튼 삭제(프리셋·강화·유물은 장면 아래에 늘 보임 — battle.js fitField) */
+#bhead #b-auto{width:auto;display:inline-flex;align-items:center;gap:5px;padding:0 10px;font-size:12px;white-space:nowrap;color:#fff2cf}
+#bhead #b-auto[aria-pressed=false]{color:#a39a90;border-color:#8a7a66}
+#bhead.n1 #b-auto>span,#bhead.n2 #bstage .pre,#bhead.n3 #b-auto:after{display:none}
+#bhead.n4 #bstage{padding-inline:8px}#bhead.n4 #b-speed{width:52px}#bhead.n4{gap:5px}
+#bhead #b-auto[aria-pressed=true]:after{content:'';flex:none;width:24px;height:13px;border-radius:10px;background:radial-gradient(circle at 74% 50%,white 5px,transparent 6px),#67bb27}
+.expedition #pstrip{bottom:8px;gap:6px;display:grid;grid-template-columns:repeat(5,1fr)}
 #pstrip .ps{background:linear-gradient(#21151c,#74502b);border:2px solid #ffcf65;box-shadow:0 0 0 2px #452314,inset 0 0 0 2px #aa6026;border-radius:8px;padding:1px;min-width:0}
 #pstrip .pp{height:clamp(56px,18cqw,92px);background:radial-gradient(#ffe296,#a45b35 60%,#42212a);border-radius:5px}
 #pstrip .pp .party-dot{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;margin:0}
@@ -95,6 +98,7 @@ body:has(.altar) .powpop b{font-size:16px}
 .summoned{border:0;background:transparent;position:absolute;inset:0;display:grid;justify-items:center;align-content:end}
 .summoned img{height:clamp(74px,23cqw,124px);filter:drop-shadow(0 0 9px #ffda5c);image-rendering:pixelated}
 .summoned b{white-space:nowrap;background:#321c12ed;padding:3px 9px;color:#ffe095;border:1px solid #ffc052;border-radius:5px}
-.battle-details{position:absolute;right:3%;top:max(23%,133px);background:#27191aca;color:#ffefc7;border:1px solid #f3bc62;border-radius:6px;padding:7px 12px;z-index:2}
+.battle-details{position:absolute;left:3%;bottom:calc(var(--strip-h,120px) + 14px);background:#27191aca;color:#ffefc7;border:1px solid #f3bc62;border-radius:6px;padding:4px 10px;font-size:12px;z-index:2}   /* 2026-12-12: 장면이 낮아져 보스 띠와 겹치던 것을 출전 줄 바로 위 왼쪽으로(오른쪽은 궁극기 띠의 글자와 겹침)(--strip-h는 battle.js fitField) */
+#pstrip .ps .bf:empty{display:flex}   /* 버프가 생겨도 출전 줄 높이가 변하지 않게(전장 맞춤이 흔들리지 않도록) */
 .detailed #pstrip .ps :is(.dm,.sks){display:flex}
 .detailed .battle-details{background:#814a18}
