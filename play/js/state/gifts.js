@@ -12,6 +12,7 @@
     { id: '20261202_pity_reacq', acct: 'knight08217', name: '지정 소환 게이지 누락 보상', pity: 195 },
     { id: '20261202_pity_reacq_b', acct: 'knight082', name: '지정 소환 게이지 누락 보상', pity: 9 },
     // 2026-12-03: '하위 장비 분해'가 유니크(조합 재료)까지 분해하던 분(state/equip.js eqSalvageWorse에서 고침). 누적 획득 기록(eq.got)과 보유를 대조 — 바람가르개(무기) 1개. 옵션은 기록이 없어 새로 굴림
+    { id: '20261212_season5', name: '시즌 5 기념', crystal: 10000 },   // 2026-12-12 사용자 '시즌 기념 1만 다이아만' — 전 계정 1회
     { id: '20261203_salv_unique', acct: 'knight08217', name: '분해된 유니크 복구', eqU: [2] },
   ];
   const GIFT_ALIAS = { knight08217: 'knight08217@gmail.com', knight082: 'knight082@naver.com' };   // 2026-12-03 아이디 → 이메일 전환(Claude 앱 밖). 예전 아이디로 적힌 보상도 새 이메일 계정에 지급

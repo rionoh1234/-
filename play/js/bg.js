@@ -124,7 +124,7 @@
     c7: { src: 'img/bg/c7.jpg', mode: 'full' },
     c8: { src: 'img/bg/c8.jpg', mode: 'full' },
     c9: { src: 'img/bg/c9.jpg', mode: 'full' },
-    c10: { src: 'img/bg/sunken_temple.jpg', mode: 'full' },   // 침수된 신전(2026-12-04)
+    c10: { src: 'img/bg/guild-sunken.png', mode: 'full' },   // 침수된 신전(2026-12-04)
     c11: { src: 'img/bg/sky_ruins.jpg', mode: 'full' },       // 구름 위 폐허(2026-12-04)
     c2: { src: 'img/bg/c2.jpg', mode: 'full' },
     t_fire: { src: 'img/bg/t_fire.jpg', mode: 'band', gnd: ['#371b1e', '#452225', '#291416', '#53292d'] },

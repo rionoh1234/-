@@ -50,13 +50,21 @@ function renderEquip(m) {
   const bag = eq.items.filter(x => !G.eqIsOn(S, x) && (!eqPart || x.p === eqPart)).sort((a, x) => (G.eqBetter(S, x) - G.eqBetter(S, a)) || x.g - a.g || G.eqScore(S, x) - G.eqScore(S, a));
   const nBetter = eq.items.filter(x => G.eqBetter(S, x)).length;
   const sumKeys = Object.keys(b).sort((a, x) => (C.EQ_OPT_KEYS.indexOf(a)) - (C.EQ_OPT_KEYS.indexOf(x)));
-  m.innerHTML = `${hallHeading('forge', '장비 공방')}${viewSeg('equip', ['hero', '영웅'], ['equip', '장비'], 'hv')}
+  m.innerHTML = `${viewSeg('equip', ['hero', '영웅'], ['equip', '장비'], 'hv')}
+    <div class="d-rack">${C.EQ_PARTS.map(part => {
+      const item = G.eqOn(S, part);
+      const icon = (item && eqIco(item)) || `<svg class="pi"><use href="#i-${part}"/></svg>`;
+      return `<button data-rack="${part}">${icon}<b>${C.EQ_PART[part].kr}</b> Lv.${eq.lv[part] || 0}</button>`;
+    }).join('')}</div>
     <div class="eqslots">${C.EQ_PARTS.map(slot).join('')}</div>
     ${sumKeys.length ? `<div class="eqsum"><span>장착 효과 합계</span><div>${sumKeys.map(k => `<em>${C.eqOptTxt(k, b[k])}</em>`).join('')}</div></div>` : ''}
     <div class="row" style="gap:8px;margin:12px 0 6px;align-items:center"><span class="tiny" style="flex:1">자동 분해</span><div class="seg">${[-1, 0, 1, 2].map(g => `<button class="${eq.salv === g ? 'on' : ''}" data-salv="${g}">${g < 0 ? '끔' : C.EQ_GRADES[g] + (g ? ' 이하' : '')}</button>`).join('')}</div></div>
     <div class="eqbtns"><button class="btn s" id="eq-auto">추천 장착</button><button class="btn s" id="eq-salvw">하위 장비 분해</button></div>
     <div class="hfilt">${[['', '전체'], ...C.EQ_PARTS.map(p => [p, C.EQ_PART[p].kr])].map(([p, n]) => `<button class="fchip ${eqPart === p ? 'on' : ''}" data-eqp="${p}">${n}</button>`).join('')}</div>
     <div class="eqbag">${bag.map(it => eqCard(it, { small: true })).join('') || '<div class="card muted" style="grid-column:1/-1">비어 있음</div>'}</div>`;
+  for (const button of m.querySelectorAll('[data-rack]')) {
+    button.onclick = () => m.querySelector(`[data-part="${button.dataset.rack}"]`).scrollIntoView({block:'center'});
+  }
   m.querySelectorAll('.fchip[data-eqp]').forEach(x => x.onclick = () => { eqPart = x.dataset.eqp; render(); });
   m.querySelectorAll('button[data-salv]').forEach(x => x.onclick = () => { eq.salv = +x.dataset.salv; save(); render(); });
   m.querySelectorAll('button[data-equp]').forEach(x => x.onclick = () => { if (G.eqUp(S, x.dataset.equp, +x.dataset.n)) { save(); partyChanged(true); render(); } });
@@ -70,7 +78,11 @@ function renderEqGacha(m) {
   const prev = C.EQ_SLV[lv - 1]; const prog = next ? (eq.pulls - prev) / (next - prev) : 1;
   const rate = C.EQ_RATE[lv - 1]; const cost = C.EQ_COST;
   const btn = (n, cls) => `<button class="btn ${cls || ''}" data-eqpull="${n}" ${S.crystal < cost * n ? 'disabled' : ''}>${n}회<span class="cost">${ico('crys')}${(cost * n).toLocaleString()}</span></button>`;
-  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}${hallHeading('summon', '장비 소환')}
+  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}
+    <div class="summon-sky" aria-hidden="true">${C.EQ_PARTS.map(part => {
+      const item = EQ_UNIQUES.find(u => u.p === part && u.g === 4 && EQ_ICO.has(u.id));
+      return item ? eqIco({u:item.id}) : '';
+    }).join('')}</div>
     <div class="card eqsl"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${eq.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
       <div class="eqrate">${C.EQ_GRADES.slice(0, rate.length).map((g, i) => `<span class="eqg${i}">${g} ${rate[i]}%</span>`).join('')}</div></div>
     <div class="pullbtns three">${btn(1)}${btn(10, 'p')}${btn(100)}</div>
@@ -141,7 +153,8 @@ function renderExGacha(m) {
   const ex = G.ensureEx(S); const n3 = Object.keys(S.heroes).map(Number).filter(G.exOk).length;
   const lv = G.exSummonLv(S); const next = C.EX_SLV[lv], prev = C.EX_SLV[lv - 1]; const prog = next ? (ex.pulls - prev) / (next - prev) : 1; const rate = C.EX_RATE[lv - 1];
   const btn = (n, cls) => `<button class="btn ${cls || ''}" data-expull="${n}" ${!n3 || (S.xstone || 0) < C.EX_COST * n ? 'disabled' : ''}>${n}회<span class="cost">${ico('xst')}${(C.EX_COST * n).toLocaleString()}</span></button>`;
-  m.innerHTML = `${viewSeg('ex', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}${hallHeading('summon', '전용장비 소환')}
+  m.innerHTML = `${viewSeg('ex', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}
+    <div class="summon-sky" aria-hidden="true">${Object.keys(S.heroes).map(Number).filter(G.exOk).slice(0, 3).map(id => `<img src="${imgOf(id)}" alt="">`).join('')}</div>
     <div class="card eqsl"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${ex.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
       <div class="eqrate">${C.EQ_GRADES.slice(0, rate.length).map((g, i) => `<span class="eqg${i}">${g} ${rate[i]}%</span>`).join('')}</div></div>
     <div class="pullbtns three">${btn(1)}${btn(10, 'p')}${btn(50)}</div>

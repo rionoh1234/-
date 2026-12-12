@@ -6,11 +6,16 @@ function seasonCheck(old) {
   const sn = old.season || 1, json = G.serialize(old), id = ACCT ? ACCT.id : 'local';
   try { localStorage.setItem(SAVE_KEY + ':season' + sn + ':' + id, json); } catch (e) { }
   try { if (CLOUD.db && ACCT) CLOUD.db.doc('backup/season' + sn + '_' + id).set({ json, ts: Date.now(), maxClear: old.maxClear || 0 }).catch(() => { }); } catch (e) { }
-  const s = G.newState(Date.now()); s.gifts = Object.assign({}, old.gifts || {}); return s;
+  const s = G.newState(Date.now()); s.gifts = Object.assign({}, old.gifts || {}); if (old.pnV) s.pnV = old.pnV; return s;   // pnV: 이미 본 업데이트 안내를 시즌이 바뀌었다고 처음부터 다시 띄우지 않게
 }
 // ---------- 업데이트 안내(2026-12-05 사용자 '업데이트하면 팝업처럼 업데이트 목록 정리해서') ----------
 // 게시할 때마다 맨 앞에 { v: index.html의 ?v= 번호, d: 날짜, items: [...] }를 추가. 계정 저장 S.pnV(마지막으로 본 번호)보다 새 항목만 한 번 보여 줌
 const PATCH_NOTES = [
+  { v: 556, d: '12/12', items: [
+    '<b>시즌 5 시작</b>: 모든 계정이 처음부터 다시 시작합니다(시즌 4 기록은 보관). 시즌 기념 <b>보석 10,000개</b>를 드립니다',
+    '골드 강화의 <b>체력·방어력 비용 증가를 완화</b>했습니다(체력 300레벨·방어력 280레벨 이후). 공격력 비용은 그대로입니다',
+    '<b>화면 디자인 개편</b>: 전투 화면 전체 배경, 정보 탭의 영웅 원화와 초상화 띠, 소환·도감·던전·장비·조합 화면의 새 배경',
+  ] },
   { v: 555, d: '12/12', items: [
     '전투 진단 기록 추가: 전멸·재도전·보스 처치가 저장에 최근 300줄까지 남습니다(문제 확인용, 게임 진행에는 영향 없음)',
   ] },

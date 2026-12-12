@@ -15,7 +15,7 @@
 .hall-heading {
   position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box;
   display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
-  gap: 3px; min-height: clamp(64px,17cqw,88px); padding: 10px 14px;   /* 2026-12-06 사용자: 머리글 그림의 위아래를 줄임(예전 108~170px) */
+  gap: 5px; min-height: clamp(108px,34cqw,170px); padding: 16px;
   margin: 3px 0 10px; border: 1px solid #8d7855; border-radius: 9px;
   background: linear-gradient(90deg,#0b121bd6,transparent 80%),
     linear-gradient(0deg,#091118b0,transparent 58%),var(--scene) center 54% / cover;
@@ -26,7 +26,7 @@
 .hall-archive { --scene: url('../img/ui/archive.png'); }
 .hall-temple { --scene: url('../img/ui/temple.png'); }
 .hall-gate { --scene: url('../img/bg/sky_ruins.jpg'); }
-.hall-heading h2 { margin: 0; font-size: clamp(22px,6cqw,28px); color: #fff6e7; text-shadow: 0 2px 6px #1119; }
+.hall-heading h2 { margin: 0; font-size: clamp(26px,8cqw,38px); color: #fff6e7; text-shadow: 0 2px 6px #1119; }
 .hall-heading > span, .hall-heading .num { color: #bde7dc; font-weight: 700; }
 .hall-heading .srcb { color: #ffe8bf; background: #1c191bd9; padding: 4px 8px; border-radius: 4px; }
 #main .viewseg { background: #172128; border: 1px solid #3b494e; border-radius: 7px; padding: 3px; box-sizing: border-box; margin-bottom: 9px; }

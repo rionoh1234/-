@@ -3,22 +3,24 @@
 #top, #tabs { background: #131a20; }
 #top .res, #top button { border-radius: 7px; background: #1b242b; border-color: #38434a; }
 #tabs button.on { background: linear-gradient(#4b3d2b70, transparent); color: #f2d49a; box-shadow: inset 0 2px #dfbd80; border-radius: 4px; }
+#bhead { padding-block: 3px; }
 #bhead .stage small { color: #9bd9c9; font-weight: 650; }
-#bhead .nav .btn { border-radius: 8px; }
+#bhead .nav .btn { min-height: 44px; border-radius: 8px; }
 #fieldwrap { border-color: #52656a; border-radius: 9px; }
 #killov { margin-inline: 0; }
 #presets { width: 100%; flex-wrap: wrap; gap: 3px; }
-#presets .pset { flex: 1 0 25px; min-width: 0; height: 26px; padding-inline: 2px; margin-inline: 0; }
+#presets .pset { flex: 1 0 25px; min-width: 0; height: 36px; padding-inline: 2px; margin-inline: 0; }
 #presets .sv { flex-basis: 34px; }
 #pstrip .ps { border-radius: 7px; background: #19222a; }
 #pstrip .ps.main { border-color: #bd9962; }
 #pstrip .pp { height: clamp(44px, 13cqw, 64px); border-radius: 4px; }
-#pstrip .pp img.party-art { position: absolute; left: 50%; top: 52%; width: auto; max-width: none; margin: 0; image-rendering: auto; }
+#pstrip .pp img.party-art { width: 100%; height: 100%; object-fit: cover; margin: 0; image-rendering: auto; }
 #uppanel, #relicpanel { border-radius: 9px; background: #172027; border-color: #35424a; }
 @container (max-width: 365px) {
   #pstrip { gap: 3px; }
   #pstrip .ps { padding-inline: 2px; }
   #pstrip .sks { gap: 2px; }
+  #pstrip .skc { width: min(24px, 45%); height: auto; aspect-ratio: 1; }
 }
 @media (min-width: 640px) {
   #bpane:not(:empty) + #main { border-left: 1px solid #495653; }
@@ -28,24 +30,38 @@
 #main:has(#field), #bpane:not(:empty) {
   background: radial-gradient(ellipse at 80% 0%, #233139, transparent 48%), #10161c;
 }
-#bhead { margin: 0 0 4px; }
-#bhead .stage { color: #f3efe4; letter-spacing: -.05em; font-size: 22px; }
+#bhead { margin: 2px 0 10px; }
+#bhead .stage { color: #f3efe4; letter-spacing: -.05em; }
 #bhead .stage small { margin-bottom: 3px; font-size: 11px; letter-spacing: .02em; }
 #bstage small em { color: inherit; }
 #bstage small .sfront { width: 12px; height: 12px; }
-/* 2026-12-06 사용자: 보스 패널·'출전 영웅' 제목 삭제, 지역명과 스테이지 번호는 한 줄 */
-#bhead .stage small { display: inline; margin: 0 0 0 7px; font-size: 12px; vertical-align: .15em; }
-#bhead .stage.tight small { display: inline-flex; flex-direction: column; gap: 2px; line-height: 1; vertical-align: middle; font-size: 11px; }
-#bhead .stage.tight small .sback { margin-left: 0; }
+#encounter {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 5px 8px; margin: 9px 0 12px; padding: 12px;
+  border: 1px solid #495154; border-top-color: #b49a6c; border-radius: 8px;
+  background: linear-gradient(125deg, #2d3033, #1a2229 80%); color: #f4f1e9;
+}
+.enc-label { font-size: 11px; font-weight: 700; color: #e5c791; }
+#enc-name { font-size: 23px; letter-spacing: -.05em; line-height: 1.1; }
+#encounter #bchips { grid-column: 2; grid-row: 1; justify-self: end; }
+#encounter #b-auto { grid-column: 2; grid-row: 2 / 4; min-height: 44px; border-radius: 6px; background: linear-gradient(#f1d49f, #cda970); color: #302415; }
+#encounter #b-auto[aria-pressed=false] { background: #303a43; color: #e5e6e8; }
+#encounter [hidden] { display: none; }
+.enc-meter { grid-column: 1; font-size: 11px; color: #ced9db; }
+.enc-meter progress { display: block; width: 100%; height: 5px; margin-top: 4px; overflow: hidden; border: 0; border-radius: 4px; background: #454e54; }
+.enc-meter progress::-webkit-progress-bar { background: #454e54; }
+.enc-meter progress::-webkit-progress-value { background: #9aded0; }
+.in-combat progress::-webkit-progress-value { background: #efa592; }
+.party-heading { display: flex; align-items: baseline; gap: 7px; }
+.party-heading h3 { margin: 0; color: #f4f0e8; font-size: 19px; }
+#party-count { font: 600 11px var(--font); color: #aab7be; }
 #pstrip .ps { overflow: hidden; padding: 0 0 4px; gap: 2px; }
-/* 2026-12-06 사용자 '얼굴 정도만, 전투 화면이 너무 작아': 초상 칸을 얼굴 높이로 줄이고 피해 비중은 초상 아래쪽에 겹침(이름·별 표시 삭제) */
-#pstrip { --pph: clamp(44px,14cqw,60px); }
-#pstrip .pp { order: -2; height: var(--pph); border-radius: 0; }
-#pstrip .dm { position: absolute; inset: calc(var(--pph) - 16px) 0 auto; height: 16px; background: linear-gradient(transparent,#080e17e6); text-shadow: 0 1px 2px #000; pointer-events: none; }
-/* 2026-12-06 사용자: 얼굴 칸에 이름, 제목 줄·프리셋·스킬 아이콘은 작게(전장을 더 크게) */
-#pstrip .hn { position: absolute; inset: 0 0 auto; z-index: 1; padding: 3px 3px 7px; overflow: hidden; background: linear-gradient(#080e17d9,transparent); color: #fff; font-size: 10px; font-weight: 800; line-height: 1; text-align: left; white-space: nowrap; text-shadow: 0 1px 2px #000; pointer-events: none; }
-#pstrip .adv { z-index: 2; }
-#pstrip .skc { width: 20px; height: 20px; border-radius: 5px; }
+#pstrip .pp { order: -2; height: clamp(75px,23cqw,112px); border-radius: 0; }
 #pstrip .hpb { order: -1; }
+#pstrip .hero-caption { position: absolute; inset: auto 0 0; display: grid; gap: 1px; padding: 9px 3px 4px; background: linear-gradient(transparent,#080e17ed); color: white; text-align: left; }
+.hero-caption b { font-size: clamp(10px,3cqw,13px); line-height: 1.1; }
+.hero-caption i { color: #f9d590; font: 9px var(--font); }
 #pstrip .bf:empty { display: none; }
 #killov { margin-top: 6px; }
+#pstrip .hero-caption { inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 4px; background: linear-gradient(0deg,#080e17ed,transparent 42%,transparent 78%,#1018207a); text-shadow: 0 1px 3px #111; pointer-events: none; }
+#pstrip .hero-caption i { align-self: flex-start; }

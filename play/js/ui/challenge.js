@@ -26,7 +26,9 @@ function renderChallenge(m) {
   const est = C.DG_KINDS.reduce((a, k) => { const t = S.dg[k]; if (t.lv && t.t) { const r = C.dungeonReward(k, t.lv); a.gold += (r.gold || 0) * t.t; a.crystal += (r.crystal || 0) * t.t; a.estone += (r.estone || 0) * t.t; a.xstone += (r.xstone || 0) * t.t; for (const u of C.U_KEYS) if (r[u]) a[u] = (a[u] || 0) + r[u] * t.t; } return a; }, { gold: 0, crystal: 0, estone: 0, xstone: 0 });
   if (S.raid.best && S.raid.t) { const r = C.raidReward(S.raid.best, boss.elem); est.crystal += r.crystal * S.raid.t; for (const u of C.U_KEYS) if (r[u]) est[u] = (est[u] || 0) + r[u] * S.raid.t; }
   const anim = dgAnim ? 'anim' : ''; dgAnim = false;
-  m.innerHTML = `${hallHeading('gate', '던전 · 도전')}
+  m.innerHTML = `<nav class="d-path" aria-label="던전 선택">
+    <button data-route=".raid">레이드</button><button data-route=".tower">무한의 탑</button>
+    <button data-route=".gold.dgr">자원 던전</button><button data-route=".t_fire.dgr">속성 시련</button></nav>
     <div class="dgban raid ${anim} ${endOn ? '' : 'locked'}"><div class="art" style="background-image:url(img/dg/raid.jpg)"></div><img class="boss" src="img/mob/${boss.id}.png" alt="">
       <div class="info"><span class="ttl">주간 레이드</span><b>${bossName}</b><div class="tk num">${ticketPips(S.raid.t)}<span>${S.raid.best ? '최고 ' + fmt(S.raid.best) : ''}</span></div></div>
       <div class="acts">${endOn ? `<button class="btn s ${S.raid.t > 0 ? 'p' : ''}" id="raid-go" ${S.raid.t > 0 ? '' : 'disabled'}>도전<span class="cost">${C.RAID_TIME}초</span></button><button class="btn s ${S.raid.best && S.raid.t ? 'on' : ''}" id="raid-sweep" ${S.raid.best && S.raid.t ? '' : 'disabled'}>소탕<span class="cost">${S.raid.best ? rewardTxt(C.raidReward(S.raid.best, boss.elem)) : '-'}</span></button>` : `<span class="lk num">${30 * C.STAGE_DISP}스테이지</span>`}</div></div>
@@ -35,6 +37,9 @@ function renderChallenge(m) {
       <div class="acts">${endOn ? `<button class="btn s p" id="tower-go">${f}층 도전</button>` : `<span class="lk num">${30 * C.STAGE_DISP}스테이지</span>`}</div></div>
     ${dgOn ? '' : `<div class="card muted" style="margin-bottom:10px">${C.DG_UNLOCK}스테이지 개방</div>`}
     ${grp('res', '자원 던전', RES)}${grp('tri', '속성의 시련', TRI)}${dummyBlock()}`;
+  for (const button of m.querySelectorAll('[data-route]')) {
+    button.onclick = () => m.querySelector(button.dataset.route).scrollIntoView({block:'center'});
+  }
   bindDummy(m);
   m.querySelectorAll('button[data-gsweep]').forEach(b => b.onclick = () => { const ks = (b.dataset.gsweep === 'res' ? RES : TRI).filter(k => S.dg[k].lv && S.dg[k].t > 0); const mx = Math.max(0, ...ks.map(k => S.dg[k].t)); if (!mx) return;
     sweepPick(b.dataset.gsweep === 'res' ? '자원 던전 소탕' : '속성의 시련 소탕', mx, (c) => { const tot = { gold: 0, crystal: 0, estone: 0, xstone: 0 }; let n = 0; for (const k of ks) { let r, i = 0; while (i++ < c && (r = G.sweep(S, k))) { tot.gold += r.gold || 0; tot.crystal += r.crystal || 0; for (const u of C.U_KEYS) if (r[u]) tot[u] = (tot[u] || 0) + r[u]; tot.estone += r.estone || 0; tot.xstone += r.xstone || 0; tot.xpot = (tot.xpot || 0) + (r.xpot || 0); n++; } } if (n) { toast(`${n}장 소탕 ${rewardTxt(tot)}`, 2600); save(); render(); } }); });

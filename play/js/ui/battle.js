@@ -215,7 +215,18 @@ const BC = {
     if (st.shake > 0) { st.shake -= dt; const m = 3 * Math.min(1, st.shake / 0.25); cx.translate((Math.random() - .5) * m * 2, (Math.random() - .5) * m * 2); }
     const ch = st.params.chapter || 0;
     const bg = RPG.BG && RPG.BG.get(st.params);
-    if (bg && bg.width) cx.drawImage(bg, 0, 0, F.W, F.H);
+    const ruins = ch === 10 && this.ctx.kind === 'stage';
+    const scene = this.cv.closest('.expedition');
+    if (scene.classList.contains('ruins') !== ruins) scene.classList.toggle('ruins', ruins);
+    if (!ruins && bg && scene.backdrop !== bg) {
+      const landscape = scene.querySelector('.landscape');
+      landscape.width = bg.width;
+      landscape.height = bg.height;
+      landscape.getContext('2d').drawImage(bg, 0, 0);
+      scene.backdrop = bg;
+    }
+    if (ruins) cx.clearRect(-8, -8, F.W + 16, F.H + 16);
+    else if (bg && bg.width) cx.drawImage(bg, 0, 0, F.W, F.H);
     else { cx.fillStyle = st.params.ground || C.CHAPTER_GROUND[ch]; cx.fillRect(0, 0, F.W, F.H); }
     this.animT = (this.animT || 0) + dt; const A = this.animT;
     // 격분 예고: 힘을 모으는 동안 보스 중심으로 붉은 범위가 차오른다(유닛보다 먼저 그려 바닥에 깔림)
@@ -329,6 +340,7 @@ const BC = {
     const st = this.st; this.tickRetry();
     const kb = $('#killbar'); if (kb) { const q = st.params.quota || 1; kb.firstElementChild.style.width = Math.min(100, st.kills / q * 100) + '%'; $('#killtxt').innerHTML = st.params.mode === 'raid' ? '레이드' : (st.boss ? '<b>보스 전투 중</b>' : `<b>${Math.min(st.kills, q)}</b> / ${q}`); }
     if (this.ctx.kind !== 'stage' && this.ctx.kind !== 'tower' && this._hudN++ % 60 === 0) { /* 던전·레이드 중 */ }
+    updateEncounter(st);
     updPStrip(); updBossStat();
     if (st.boss && !this._bossBar) this._bossBar = true;
   },
@@ -510,13 +522,44 @@ function feed(html) { // 전장 좌측 상단 획득 알림: 최대 4줄, 3초 �
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 520); }, 3000);
 }
 
+function updateEncounter(st) {
+  const panel = $('#encounter');
+  if (!panel) return;
+  const live = st.boss;
+  const boss = live || st.params.boss;
+  const quota = Math.max(1, st.params.quota || 1);
+  const percent = live ? Math.round(100 * live.hp / Math.max(1, live.maxHp)) : 100 * st.kills / quota;
+  const detail = live ? `보스 체력 · ${Math.max(0, percent)}%` : `사냥 진행 · ${Math.min(st.kills, quota)} / ${quota}`;
+  const name = boss?.name || ctxTitle();
+  const key = [name, !!live, detail].join('|');
+  if (panel.dataset.snapshot === key) return;
+  panel.dataset.snapshot = key;
+  const labels = [['#enc-name', name], ['#enc-label', live ? '보스 교전 중' : '다음 상대'], ['#enc-detail', detail]];
+  for (const [id, label] of labels) {
+    const node = panel.querySelector(id);
+    if (node.textContent !== label) node.textContent = label;
+  }
+  const meter = panel.querySelector('progress');
+  const value = Math.max(0, Math.min(100, percent));
+  if (meter.value !== value) meter.value = value;
+  panel.classList.toggle('in-combat', !!live);
+}
 function renderBattle(m) {
-  m.innerHTML = `<div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-auto" aria-label="보스 도전"><span><svg width="20" height="20"><use href="#i-skull"/></svg></span></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
+  m.innerHTML = `<div class="expedition"><canvas class="landscape" aria-hidden="true"></canvas><div id="bhead"><div class="stage" id="bstage"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
     <div id="fieldwrap"><canvas id="field" width="360" height="325"></canvas><div id="bstat" aria-hidden="true"></div><div id="feed"></div><div id="ultban" aria-hidden="true"><div class="ui"></div><div class="ut"><small></small><b></b><span class="ud"></span></div></div></div>
+    <section id="encounter" aria-label="전투 현황">
+      <div class="enemy-strip"><div class="enc-label" id="enc-label"></div><div class="hchips" id="bchips"></div>
+      <strong id="enc-name"></strong>
+      <div class="enc-meter"><span id="enc-detail"></span><progress id="enc-progress" max="100" value="0" aria-labelledby="enc-detail"></progress></div>
+    </div><button class="btn" id="b-auto"><svg width="16" height="16"><use href="#i-skull"/></svg><span></span></button></section>
+    <div id="pstrip"></div><button class="battle-details" aria-pressed="false">상세</button><button class="manage-party">편성 · 강화 ⌄</button></div>
+    <div class="party-heading"><h3>출전 영웅</h3><span id="party-count"></span></div>
     <div id="killov"><div id="presets"></div></div>
-    <div id="pstrip"></div>
     <div class="card" id="uppanel"></div>
     <div class="card" id="relicpanel"></div>`;
+  const details = m.querySelector('.battle-details');
+  details.onclick = () => details.setAttribute('aria-pressed', m.querySelector('.expedition').classList.toggle('detailed'));
+  m.querySelector('.manage-party').onclick = () => m.querySelector('.party-heading').scrollIntoView({block:'start'});
   $('#b-exit').onclick = () => { if (BC.ctx.kind !== 'dungeon' && BC.ctx.kind !== 'tower' && BC.ctx.kind !== 'dummy') return; BC.ctx = { kind: 'stage' }; BC.st = null; BC.rebuild(false); renderBattleHead(); save(); };   // 던전·탑 도중 나가기(예전에는 '이전 스테이지' 버튼이 겸했음)
   $('#b-speed').onclick = () => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; save(); renderBattleHead(); };
   $('#b-auto').onclick = () => { S.autoBoss = S.autoBoss === false; if (BC.st) BC.st.params.autoBoss = S.autoBoss !== false; save(); renderBattleHead(); };
@@ -552,21 +595,15 @@ function renderPresets() {
     partyChanged(); renderBattleHead(); renderPresets(); toast(`${nm} 편성`); });
   $('#pset-save').onclick = () => { presetSave = !presetSave; renderPresets(); };
 }
-// 전장 세로를 화면에 맞춤(2026-11-19, 사용자 '남는 공간을 전투 화면으로 꽉 채워' + '유물 줄까지 다 나와야 함'): 스탯 강화·유물이 접힌 상태에서 유물 줄 아래가 탭 바 위에 딱 닿게. 최소 280, 최대 560(처음 크기 325)
-// 전장 최소 세로 280 → 200(2026-11-29, 폴드8 커버처럼 세로가 짧은 화면에서도 유물 줄까지 한 화면). 그래도 모자라면 전장 폭을 줄여 가운데에 둠(비율 360:200 유지, 최소 폭 FIT.w) — 사용자 '좌측 하단부가 잘린다': 어떤 화면에서도 유물 줄이 잘리지 않게.
-// 넓은 화면에서는 전투 화면이 왼쪽 #bpane에 들어감(ui/core.js SPLIT) — 맞추는 기준 상자만 다름
-const FIT = { min: 200, max: 560, w: 200 };
 function fitField() {
-  const cv = $('#field'), fw = $('#fieldwrap'), last = $('#relicpanel'), m = cv && (cv.closest('#bpane') || $('#main')); if (!m || !fw || !last || !cv.clientWidth) return;
-  let open = 0; for (const p of [$('#uppanel'), $('#relicpanel')]) if (p && p.classList.contains('open')) { const h = p.querySelector('.phead'); open += p.offsetHeight - (h ? h.offsetHeight : 0); }
-  const pb = parseFloat(getComputedStyle(m).paddingBottom) || 0; const free = m.getBoundingClientRect().bottom - pb - (last.getBoundingClientRect().bottom + m.scrollTop - open);
-  const avail = cv.clientHeight + free, w0 = cv.clientWidth; fw.style.maxWidth = ''; const full = cv.clientWidth;   // avail: 전장이 쓸 수 있는 세로(px), full: 줄이지 않은 폭
-  let nh = Math.round(avail * F.W / full);
-  if (nh < FIT.min) { nh = FIT.min; fw.style.maxWidth = Math.max(FIT.w, Math.floor(avail * F.W / FIT.min)) + 'px'; }
-  nh = Math.min(FIT.max, nh);
-  if (Math.abs(nh - F.H) < 4 && cv.clientWidth === w0) return;
-  if (Math.abs(nh - F.H) < 4) { BC.resize(); return; }
-  F.setH(nh); if (RPG.BG && RPG.BG.setH) RPG.BG.setH(nh); BC.resize(); if (BC.st) BC.rebuild(true);
+  if (!$('#field')) return;
+  const height = Math.round(F.W * 0.72);
+  if (F.H !== height) {
+    F.setH(height);
+    RPG.BG?.setH?.(height);
+    if (BC.st) BC.rebuild(true);
+  }
+  BC.resize();
 }
 window.addEventListener('resize', () => { if (onBattle()) setTimeout(fitField, 50); });
 // 상태 아이콘(2026-11-15, 사용자 '보스에 걸린 디버프·버프를 시간 바 아래에, 영웅 버프는 초상화 아래 작은 아이콘으로'): 전투 엔진의 지속 효과(u.b · 보호막 · 흡혈 강화)를 그대로 읽음
@@ -610,19 +647,13 @@ function openElemInfo(be) {
 }
 // 출전 줄(2026-11-15, 사용자 '메인 창이 비는데 출전 캐릭터를 넣을까' → '버프 아이콘으로' → '캐릭터 위에 이번 전투 피해 %' → '스킬 아이콘 두 개를 캐릭터 아래에'): 지금 싸우는 영웅의 이번 전투 피해 비중 · 도트 · 체력 · 걸려 있는 버프/디버프 아이콘 · 스킬 2칸(쿨타임). 누르면 영웅 상세, 빈 칸은 정보 탭으로
 //   피해 비중 = u.dmgOut(field.js) ÷ 합. 새 전투(다음 스테이지·층, 전멸 뒤 재입장, 던전 입장)마다 0부터 — 능력치만 다시 계산하는 rebuild(true)에서는 이어받음. 가장 높은 영웅은 금색
-function partyPortrait(id) {
-  const art = illCfg(id);
-  if (!art) return `<img src="${imgOf(id)}" alt="">`;
-  // 2026-12-06 사용자 '얼굴 정도만': 얼굴 높이가 칸 높이의 42%(56%에서는 머리카락·턱이 잘림), 얼굴 중심을 칸 가운데에 — translate %는 그림 크기 기준이라 칸 크기를 잴 필요가 없음
-  const f = art.face || [50, (art.y == null ? 15 : art.y) + 6, 12];
-  return `<img class="party-art" src="${art.src}" style="height:${Math.round(4200 / (f[2] || 12))}%;transform:translate(-${f[0]}%,-${f[1]}%)" alt="">`;
-}
 function renderPStrip() {
   const el = $('#pstrip'); if (!el || !BC.st) return; const hs = BC.st.heroes; const stage = BC.ctx.kind === 'stage';
   const n = stage ? Math.max(hs.length, G.slots(S)) : hs.length; const be = bossElem(); const key = hs.map(h => h.id).join(',') + '|' + n + '|' + be;
+  $('#party-count').textContent = hs.length + ' / ' + n;
   if (el.dataset.k === key && el.children.length) return; el.dataset.k = key;
   el.innerHTML = Array.from({ length: n }, (_, i) => { const h = hs[i];
-    return h ? `<button class="ps e-${h.elem} ${i === 0 ? 'main' : ''}" data-id="${h.id}" aria-label="${h.name}"><span class="dm num"><svg width="9" height="9"><use href="#i-sword"/></svg><b>-</b></span><span class="pp">${partyPortrait(h.id)}<b class="hn">${h.name.split(' ').pop()}</b>${advMark(h.elem, be)}</span><span class="hpb"><i></i></span><span class="bf"></span><span class="sks">${h.skills.map(sk => `<i class="skc ${sk.ult ? 'ult' : ''}"${sk.icon ? ` style="${C.skIcoBg(sk.icon)}"` : ''}>${sk.icon ? '' : '<svg width="14" height="14"><use href="#i-skill"/></svg>'}<em></em></i>`).join('')}</span></button>`
+    return h ? `<button class="ps e-${h.elem} ${i === 0 ? 'main' : ''}" data-id="${h.id}" aria-label="${h.name}"><span class="dm num"><svg width="9" height="9"><use href="#i-sword"/></svg><b>-</b></span><span class="pp"><img class="party-dot" src="${imgOf(h.id)}" alt="">${advMark(h.elem, be)}<span class="hero-hp"></span></span><span class="hpb"><i></i></span><span class="bf"></span><span class="sks">${h.skills.map(sk => `<i class="skc ${sk.ult ? 'ult' : ''}"${sk.icon ? ` style="${C.skIcoBg(sk.icon)}"` : ''}>${sk.icon ? '' : '<svg width="14" height="14"><use href="#i-skill"/></svg>'}<em></em></i>`).join('')}</span></button>`
       : `<button class="ps empty" data-add="1" aria-label="영웅 출전"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`; }).join('');
   el.querySelectorAll('.ps[data-id]').forEach(b => b.onclick = () => openHero(+b.dataset.id));
   el.querySelectorAll('.ps[data-add]').forEach(b => b.onclick = () => setTab('heroes'));
@@ -631,6 +662,7 @@ function updPStrip() {
   const el = $('#pstrip'); if (!el || !BC.st) return; renderPStrip();
   const now = performance.now(), txt = now - (BC._dmT || 0) > 500; let tot = 0, top = 0; if (txt) { BC._dmT = now; for (const h of BC.st.heroes) { const v = h.dmgOut || 0; tot += v; if (v > top) top = v; } }   // 피해 비중 글자는 0.5초마다
   BC.st.heroes.forEach((h, i) => { const c = el.children[i]; if (!c || !c.dataset.id) return; const r = h.dead ? 0 : Math.max(0, Math.min(1, h.hp / h.maxHp));
+    if (txt) c.querySelector('.hero-hp').textContent = 'HP ' + fmt(Math.max(0, Math.ceil(h.hp)));
     const bar = c.querySelector('.hpb i'); const w = Math.round(r * 100) + '%'; if (bar.style.width !== w) { bar.style.width = w; bar.className = r < 0.3 ? 'lo' : r < 0.6 ? 'mid' : ''; }
     if (c.classList.contains('dead') !== !!h.dead) c.classList.toggle('dead', !!h.dead);
     statusFill(c.querySelector('.bf'), h.dead ? [] : unitStatus(h), true, false);
@@ -640,8 +672,7 @@ function updPStrip() {
 // 보스 배너 아랫줄: 보스 이름이 아직 없으면(보스 등장 전) 지금 싸우는 곳 이름 — 'BOSS / BOSS'로 겹쳐 나오던 것 수정(2026-11-19)
 function ctxTitle() { const k = BC.ctx.kind; return k === 'tower' ? `무한의 탑 ${BC.ctx.floor}층` : k === 'dungeon' ? C.DG[BC.ctx.dkind].name : k === 'raid' ? '주간 레이드' : k === 'dummy' ? '허수아비' : `스테이지 ${BC.curStage()}`; }
 // 제목이 꼬리표·버튼과 겹치면 글자를 줄임(28px → 최소 18px)
-function fitTitle() { const st = $('#bstage'); if (!st) return; st.style.fontSize = ''; st.classList.remove('tight'); let f = 22; while (st.scrollWidth > st.clientWidth + 1 && f > 16) { f -= 1; st.style.fontSize = f + 'px'; }
-  if (st.scrollWidth > st.clientWidth + 1) st.classList.add('tight'); }   // 그래도 넘치면(좁은 화면의 관문 — 꼬리표 3개) 스테이지 번호 아래에 ↓N을 작게 쌓음
+function fitTitle() { const st = $('#bstage'); if (!st) return; st.style.fontSize = ''; let f = 28; while (st.scrollWidth > st.clientWidth + 1 && f > 18) { f -= 1; st.style.fontSize = f + 'px'; } }
 const SKULL = '<svg class="sfront" viewBox="0 0 16 16" aria-label="최고 단계"><path fill="currentColor" d="M8 1C4.1 1 1.5 3.6 1.5 7c0 2 .9 3.4 2.3 4.3V13c0 .6.4 1 1 1h.9v-1.4h1V14h2.6v-1.4h1V14h.9c.6 0 1-.4 1-1v-1.7c1.4-.9 2.3-2.3 2.3-4.3C14.5 3.6 11.9 1 8 1zM5.3 9.6a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm5.4 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zM8 9.7l.9 1.5H7.1z"/></svg>';   // 최고 단계 표식(해골)
 function renderBattleHead() {
   const st = $('#bstage'); if (!st || !$('#b-speed')) return;
@@ -660,17 +691,18 @@ function renderBattleHead() {
   // 꼬리표는 제목 오른쪽·배속 버튼 왼쪽에 2줄 격자(위→아래, 다 차면 왼쪽 옆 칸으로) — 2026-11-19 사용자 '재생·어둠을 ×3 왼쪽에 위아래 두 줄로, 3·4개면 옆으로'
   if (BC.ctx.kind === 'stage') {
     const region = C.CHAPTER_NAME[C.stageChapter(C.sOldI(BC.curStage()))];
-    head = `${region}<small>${head.replace('스테이지 ', '')}</small>`;   // 2026-12-06 사용자 '한 줄로': 지역명 옆에 스테이지 번호를 작은 글씨로
+    head = `<small>필드 사냥 · ${head}</small>${region}`;
   }
   st.innerHTML = head; const hc = $('#bchips'); if (hc) { hc.innerHTML = chips.join(''); hc.classList.toggle('one', chips.length <= 1); }
-  const bh = $('#bhead'); bh.querySelectorAll('[data-gim]').forEach(b => b.onclick = () => openGim(b.dataset.gim));
+  const bh = $('#encounter'); bh.querySelectorAll('[data-gim]').forEach(b => b.onclick = () => openGim(b.dataset.gim));
   bh.querySelectorAll('[data-elinfo]').forEach(b => b.onclick = () => openElemInfo(b.dataset.elinfo));
   fitTitle();
   renderPStrip();
   $('#b-speed').textContent = '×' + (S.speed || 1);
   const isStage = BC.ctx.kind === 'stage';   // 보스 도전 켬/끔은 스테이지에서만 의미가 있음 → 던전·탑에서는 그 자리에 나가기
   $('#b-auto').hidden = !isStage; $('#b-exit').hidden = !(BC.ctx.kind === 'dungeon' || BC.ctx.kind === 'tower' || BC.ctx.kind === 'dummy');
-  $('#b-auto').classList.toggle('spin', S.autoBoss !== false);   // 켜져 있으면 테두리 빛이 시계방향으로 돈다
+  $('#b-auto span').textContent = S.autoBoss !== false ? '자동 도전 켜짐' : '자동 도전 꺼짐';
+  if (BC.st) updateEncounter(BC.st);   // 켜져 있으면 테두리 빛이 시계방향으로 돈다
   $('#b-auto').setAttribute('aria-pressed', S.autoBoss !== false ? 'true' : 'false');
 }
 function upValue(key) {
