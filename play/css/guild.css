@@ -25,3 +25,84 @@
 .guild-skill small,.guild-skill b{display:block}.guild-skill b{font-size:12px;line-height:1.25}
 .guild-actions button,.guild-expand{min-height:44px}
 .hall-heading.hall-temple{min-height:clamp(155px,46cqw,240px);image-rendering:pixelated}
+
+/* D — one scene per pane, with controls over the terrain. */
+#mid :is(#bpane,#main):has(.expedition,.altar,.guild-show){padding:0;position:relative}
+#top,#tabs{background:linear-gradient(#473123,#211616);border-color:#d79746}
+#top :is(.res,button),#tabs button.on{background:#291d1c;border-color:#886036;color:#ffdf9b}
+.expedition,.altar{position:relative;height:100%;min-height:520px;isolation:isolate;image-rendering:pixelated;background:#19252e;overflow:hidden}
+.expedition.ruins{background:url(../img/ui/ruins.webp) center/100% 100%}
+.expedition #fieldwrap{position:absolute;inset:49% 0 auto;transform:translateY(-50%);border:0;border-radius:0;background:transparent}
+.expedition #bhead,.expedition #encounter,.expedition #pstrip,.manage-party,.altar header,.altar .hfilt,.altar .seg,.altar .fslots,.altar .fnote,.altar .ritual>.row{position:absolute;left:3%;right:3%;margin:0;z-index:1}
+.expedition #bhead{top:2%;padding:0;justify-content:space-between}
+#bhead #bstage,#bhead #b-speed,.manage-party,#encounter #b-auto,.altar h2,.altar .btn,.guild-expand,.guild-actions button,#main:has(.guild-show,.altar) .viewseg button{
+ background:linear-gradient(#57392c,#28191b 58%,#402621);border:2px solid #ffc869;box-shadow:0 0 0 2px #492616,inset 0 0 0 2px #875033,0 4px #361b11;color:#fff2cf;border-radius:8px;text-shadow:0 2px #180c09;font-weight:850}
+#bhead #bstage{flex:none;padding:5px 18px;text-align:center;font-size:20px;border-radius:18px}
+#bhead #bstage small{color:#ffe1a2;margin:0;font-size:10px}
+#bhead #b-speed{width:66px;color:#ffd95b;font-size:18px}
+#b-speed:before{content:'▶▶';letter-spacing:-4px;margin-right:6px;font-size:12px}
+#encounter #enc-name{font-size:16px;grid-column:2;grid-row:1}
+#encounter #bchips{grid-column:3;grid-row:1}
+#encounter .enc-meter{grid-column:1/-1;position:relative;text-align:right}
+#encounter .enc-meter span{position:absolute;right:6px;top:1px;color:white;text-shadow:1px 1px 2px black;font-weight:800}
+#encounter progress{height:15px;margin:0;background:#471618}
+#encounter progress::-webkit-progress-bar{background:#511918}
+#encounter progress::-webkit-progress-value{background:linear-gradient(#ff8b66,#d7281e 45%,#941412)}
+.expedition #encounter{position:static;background:none;border:0;box-shadow:none;display:contents}
+.expedition .enemy-strip{position:absolute;inset:max(12%,68px) 3% auto;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 8px;background:#241518ec;padding:5px 9px;border:2px solid #ffbf65;border-radius:9px;box-shadow:0 0 0 2px #3e2419;z-index:2}
+#encounter #b-auto,.manage-party{position:absolute;bottom:2%;min-height:38px;padding:5px 15px;font-size:13px;right:3%;left:auto}
+#encounter #b-auto[aria-pressed=true]:after{content:'';width:24px;height:13px;border-radius:10px;background:radial-gradient(circle at 74% 50%,white 5px,transparent 6px),#67bb27}
+.manage-party{left:3%;right:auto}
+.expedition #pstrip{bottom:max(10%,60px);gap:6px;display:grid;grid-template-columns:repeat(5,1fr)}
+#pstrip .ps{background:linear-gradient(#21151c,#74502b);border:2px solid #ffcf65;box-shadow:0 0 0 2px #452314,inset 0 0 0 2px #aa6026;border-radius:8px;padding:1px;min-width:0}
+#pstrip .pp{height:clamp(56px,18cqw,92px);background:radial-gradient(#ffe296,#a45b35 60%,#42212a);border-radius:5px}
+#pstrip .pp .party-dot{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;margin:0}
+.hero-hp{position:absolute;inset:auto 0 0;background:#27151cd9;color:white;font-size:clamp(9px,2.8cqw,14px);font-weight:850;line-height:1.45}
+#pstrip .ps .hpb{height:7px;background:#341714}
+#pstrip .ps .hpb i:not(.lo,.mid){background:linear-gradient(#c3ff73,#47c50e)}
+#pstrip .ps :is(.dm,.sks){display:none}
+#main:has(.guild-show,.altar)>.viewseg{position:absolute;top:12px;left:12px;z-index:4;background:none;border:0;gap:5px;width:auto;padding:0}
+#main:has(.guild-show,.altar) .viewseg button{min-width:64px;padding:4px 10px;font-size:13px;flex:auto}
+#main:has(.guild-show,.altar) .viewseg button.on,.altar #fuse-go,.guild-actions .btn.p[data-growth]{background:linear-gradient(#ffef95,#ffb627 53%,#ef8a1a);color:#361a0c;text-shadow:0 1px #ffec97;box-shadow:0 0 0 2px #522516,inset 0 0 0 2px #ffdc79,0 4px #6e3417}
+#main .altar{background:url(../img/ui/altar.webp) center/100% 100%;min-height:570px}
+.altar header{top:10px;left:auto}
+.altar header h2{display:none}
+.altar header button{background:#34201ce8;padding:9px 6px;color:#ffe1a0;border-radius:6px}
+.altar .seg{top:12%;width:max-content;margin:auto;background:#39211df2;border:1px solid #f1c46e}
+.altar .hfilt{top:22%}
+.altar .hfilt .fchip{background:#28181ce6;color:white;padding:5px 1px;min-width:0;border-color:#a98358}
+.altar .hfilt .on{background:#7f391d;border-color:#ffdf7e}
+#main .altar .fslots{top:50%;transform:translateY(-50%);padding:0;gap:1.5%;height:14%}
+#main .altar .fslot{width:18%;height:100%;overflow:visible;border:0;background:none;color:white;font-size:26px;text-shadow:0 2px 4px black;isolation:isolate}
+.altar .fslot:before{content:'';position:absolute;inset:auto 0 3%;height:30%;background:radial-gradient(ellipse,#fff4a3,#eda424 60%,#8e460c 65%);border-radius:50%;box-shadow:0 0 0 2px #633216,0 5px #ca7922,0 8px #65321b,0 0 19px #ffda65;z-index:-1}
+.altar button.fslot:after{content:'';position:absolute;width:79%;aspect-ratio:1;border:2px dashed #ffe198;border-radius:50%;background:#382927bb;z-index:-1}
+#main .altar .fslot img{width:115%;height:98%;margin-bottom:9%;filter:drop-shadow(0 2px 1px #40241b)}
+.altar .fslot .n{display:none}
+.altar .farrow{position:absolute;top:112%;transform:rotate(90deg);color:#ffe584;filter:drop-shadow(0 2px 2px #48200a);width:36px;height:36px}
+#main .altar .fout{position:absolute;top:161%;width:30%;height:96%;background:radial-gradient(#ffec8d,transparent 69%);box-shadow:none;border:none;overflow:visible}
+.mystery{height:100%;filter:brightness(.12) drop-shadow(0 0 9px #ffdc4e)}
+.altar .fout .q{position:absolute;color:#ffe48b;font-size:32px}
+.altar .fout .stars{position:absolute;bottom:0}
+.altar .fnote{bottom:13%;border-radius:6px;background:#251517e0;padding:5px;color:#fff4cf}
+.altar .ritual>.row{bottom:3%;gap:14px!important;left:6%;right:6%}
+.altar #fuse-go{font-size:20px;opacity:1}
+.altar #fuse-go:disabled{filter:saturate(.45)}
+.guild-show{height:78%;min-height:405px;border:none;border-radius:0}
+.guild-expand{top:12px;right:12px}
+.guild-caption{bottom:92px}
+.guild-strip{padding:6px 12px 12px;gap:7px}
+.guild-thumb{border:2px solid #b28348;box-shadow:0 0 0 2px #271616;height:70px}
+.guild-power,.guild-actions,.guild-skills{margin-inline:12px;gap:9px}
+.guild-actions .btn{font-size:14px}
+#main:has(.guild-show){background:#251919}
+.landscape{position:absolute;inset:0;width:100%;height:100%;filter:brightness(.65)}
+.ruins .landscape{display:none}
+.expedition:not(.ruins) #fieldwrap{mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent)}
+body:has(.altar) .powpop{top:35%;flex-direction:row;padding:6px 10px;gap:8px;border-radius:6px}
+body:has(.altar) .powpop b{font-size:16px}
+.summoned{border:0;background:transparent;position:absolute;inset:0;display:grid;justify-items:center;align-content:end}
+.summoned img{height:clamp(74px,23cqw,124px);filter:drop-shadow(0 0 9px #ffda5c);image-rendering:pixelated}
+.summoned b{white-space:nowrap;background:#321c12ed;padding:3px 9px;color:#ffe095;border:1px solid #ffc052;border-radius:5px}
+.battle-details{position:absolute;right:3%;top:max(23%,133px);background:#27191aca;color:#ffefc7;border:1px solid #f3bc62;border-radius:6px;padding:7px 12px;z-index:2}
+.detailed #pstrip .ps :is(.dm,.sks){display:flex}
+.detailed .battle-details{background:#814a18}

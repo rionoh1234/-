@@ -129,7 +129,7 @@ function openGuildPreview() {
   G.eqPull(S, 10);
   G.refill(S, Date.now());
   featuredHero = 115;
-  setTab('heroes');
+  setTab('battle');
   window.addEventListener('resize', () => { if (onBattle()) BC.resize(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) BC.pause(); else if (onBattle()) BC.start();
