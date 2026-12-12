@@ -37,7 +37,7 @@
   };
   G.sweepRaid = function (s, now) {
     if (s.raid.t < 1 || !s.raid.best) return null;
-    G.useTicket(s.raid, now); const boss = C.raidBoss(s.raid.week || 0); const r = C.raidReward(s.raid.best, boss.elem);
+    G.useTicket(s.raid, now); const boss = C.raidBoss(s.raid.week || 0); const r = C.raidReward(s.raid.best, boss.elem, C.dgCap(s));
     s.crystal += r.crystal; G.giveUsh(s, r); s.sshard = (s.sshard || 0) + (r.sshard || 0); return r;
   };
   G.sweepAll = function (s, now) {

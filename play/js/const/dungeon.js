@@ -25,13 +25,17 @@
   C.TRIAL_K = +(T.trk) || 6;   // 속성 시련 적 강화(시뮬: ★2 5명 편성이 상한 바로 아래, 인원·등급이 모자라면 상한의 70~85%)
   C.DG_CLIMB = 0.2;   // 2026-11-01 사용자: 도전(레벨 올리기)·던전 빠른 진격 보상은 20%(별의 파편 첫 클리어는 그대로), 소탕은 100%
   C.dgCap = function (s) { return Math.max(1, Math.floor((s.maxClear || 0) / (10 * (C.STAGE_DISP || 1)))); };   // 2026-10-31 도전 상한 = 최고 스테이지 ÷ 10(이미 넘은 레벨은 유지, 소탕도 그 레벨로) — 던전이 실력만큼 끝없이 올라가 보상이 폭주하던 문제   // 던전 Lv.n 적 강도 = n×10 스테이지
+  // 2026-12-13 사용자 '수정 동굴처럼 던전 보상 너무 짜다': 수정 동굴 소탕 1회 = 그 레벨 스테이지의 방치 보석 2시간분(예전 gem(150 + 15×lv)는 방치 20분어치, 방치 배율이 오르는 6,000단계 뒤에는 2.5분어치).
+  //   물약·영혼석·승급석·강화석은 2배(비교할 방치 수입이 없어 일괄). 골드는 그대로(방치 33분어치). 도전 보상 20%(DG_CLIMB)도 그대로
+  C.DG_GEM_MIN = 120;
+  C.dgGem = function (lv) { return Math.round(C.idleRate(C.dgStage(lv)).crystal * C.DG_GEM_MIN); };
   C.dungeonReward = function (kind, lv) {
     if (kind === 'gold') return { gold: C.stageGold(C.dgStage(lv)) * 100 };
-    if (kind === 'crys') return { crystal: C.gem(150 + 15 * lv) };
-    if (kind === 'equip') return { estone: C.eqDungeonStone(lv) };
-    if (kind === 'xp') return { xpot: 5 + lv };   // 경험치 물약(1개 = C.XPOT_EXP)
-    if (kind === 'soul') return { xstone: 2 * (5 + lv) };   // 영혼석: 전용장비 소환 (2배)
-    const d = C.DG[kind]; return { ['u_' + d.el]: 5 + lv };   // 속성의 시련: 그 속성 승급석
+    if (kind === 'crys') return { crystal: C.dgGem(lv) };
+    if (kind === 'equip') return { estone: 2 * C.eqDungeonStone(lv) };
+    if (kind === 'xp') return { xpot: 2 * (5 + lv) };   // 경험치 물약(1개 = C.XPOT_EXP)
+    if (kind === 'soul') return { xstone: 4 * (5 + lv) };   // 영혼석: 전용장비 소환 (2배)
+    const d = C.DG[kind]; return { ['u_' + d.el]: 2 * (5 + lv) };   // 속성의 시련: 그 속성 승급석
   };
   C.dungeonParams = function (kind, lv, slots) {
     const d = C.DG[kind]; const st = C.dgStage(lv); const m = C.stageMult(st);
@@ -61,10 +65,11 @@
     return { mode: 'raid', dummy: true, stage: p.stage, mobs: [], boss: b, quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.DUMMY_TIME, chapter: p.chapter, critRes: 0 };
   };
   C.raidParams = function (week) { return { mode: 'raid', stage: 30, mobs: [], boss: C.raidBoss(week), quota: 0, maxMobs: 0, autoBoss: true, raidTime: C.RAID_TIME, chapter: 9, critRes: 0 }; };   // 레이드도 고정 보스라 치명 저항 없음(예전엔 최고 기록 기준 최대 90%)
-  C.raidReward = function (dmg, elem) {
+  C.raidReward = function (dmg, elem, capLv) {
     // 피해 자릿수(1e4 초과분) d에 비례, 상한 없음. 12/05 사용자 '312m(1e41) 쳤는데 100다이아도 안 줌' → 한 자릿수 = 보석 던전 10레벨(적 ×1.025^100 ≈ 피해 1자릿수)에 맞춤:
     //   1e41이면 보석 570(보석 던전 Lv364 = 561)·승급석 375(시련 Lv364 = 369)·별의 파편 76
     const d = Math.max(0, Math.log10(Math.max(1, dmg)) - 4);
-    const o = { crystal: C.gem(150 + 150 * d), sshard: Math.round(2 + 2 * d) }; o['u_' + (elem || 'fire')] = Math.round(5 + 10 * d); return o;   // 레이드 보스 속성의 승급석
+    const o = { crystal: C.dgGem(Math.min(10 * d, capLv || Infinity)),   // 2026-12-13 보석은 수정 동굴 Lv(10 × 자릿수)와 같게(방치 2시간분), 단 내 던전 상한 capLv(C.dgCap)까지 — 초중반에는 자릿수가 던전 레벨보다 앞서서(3,000단계: d 7 → Lv70, 실제 Lv30) 상한이 없으면 동굴의 15배가 나옴. 승급석·별의 파편은 그대로
+      sshard: Math.round(2 + 2 * d) }; o['u_' + (elem || 'fire')] = Math.round(5 + 10 * d); return o;   // 레이드 보스 속성의 승급석
   };
 })(typeof window !== 'undefined' ? window : globalThis);

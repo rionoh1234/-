@@ -13,9 +13,26 @@
     { id: '20261202_pity_reacq_b', acct: 'knight082', name: '지정 소환 게이지 누락 보상', pity: 9 },
     // 2026-12-03: '하위 장비 분해'가 유니크(조합 재료)까지 분해하던 분(state/equip.js eqSalvageWorse에서 고침). 누적 획득 기록(eq.got)과 보유를 대조 — 바람가르개(무기) 1개. 옵션은 기록이 없어 새로 굴림
     { id: '20261212_season5', name: '시즌 5 기념', crystal: 10000 },   // 2026-12-12 사용자 '시즌 기념 1만 다이아만' — 전 계정 1회
+    { id: '20261213_dg_retro', name: '던전 보상 상향 소급', retro: 1 },   // 2026-12-13 사용자 '지금 못 받은 것들 소급해서 다 받게' — 전 계정 1회, 양은 G.dgRetro
     { id: '20261203_salv_unique', acct: 'knight08217', name: '분해된 유니크 복구', eqU: [2] },
   ];
   const GIFT_ALIAS = { knight08217: 'knight08217@gmail.com', knight082: 'knight082@naver.com' };   // 2026-12-03 아이디 → 이메일 전환(Claude 앱 밖). 예전 아이디로 적힌 보상도 새 이메일 계정에 지급
+  // 던전 보상 상향(const/dungeon.js 2026-12-13) 소급: 이번 시즌에 예전 수식으로 받은 양과 새 수식의 차이.
+  //   도전(레벨마다 20%)은 Lv.1~현재 레벨 전부, 소탕은 '시즌 시작 뒤 생겼을 수 있는 티켓 − 남은 티켓'장을 현재 레벨로 계산
+  //   shortcut: 소탕 횟수 기록이 없어 많은 쪽으로 어림(티켓이 가득 찬 채 버려진 시간도 쓴 것으로 침), 횟수를 기록하게 되면 그 값으로
+  const DG_OLD = (k, lv) => { if (k === 'crys') return { crystal: C.gem(150 + 15 * lv) }; const r = C.dungeonReward(k, lv); for (const x in r) r[x] /= 2; return r; };
+  G.dgRetro = function (s, now) {
+    const add = {}, age = Math.max(0, now - (s.created || now)), cl = (v) => Math.round(v * C.DG_CLIMB), id = (v) => v;
+    const plus = (nw, od, n, f) => { for (const x in nw) add[x] = (add[x] || 0) + n * (f(nw[x]) - f(od[x] || 0)); };
+    for (const k of C.DG_KINDS) { const d = s.dg && s.dg[k]; if (k === 'gold' || !d || !d.lv) continue;
+      for (let l = 1; l <= d.lv; l++) plus(C.dungeonReward(k, l), DG_OLD(k, l), 1, cl);
+      plus(C.dungeonReward(k, d.lv), DG_OLD(k, d.lv), Math.max(0, C.TICKET_MAX + Math.floor(age / C.TICKET_REFILL_MS) - d.t), id); }
+    if (s.raid && s.raid.best) { const dd = Math.max(0, Math.log10(Math.max(1, s.raid.best)) - 4);
+      plus({ crystal: C.raidReward(s.raid.best, 'fire', C.dgCap(s)).crystal }, { crystal: C.gem(150 + 150 * dd) }, Math.max(0, C.TICKET_MAX + Math.floor(age / C.RAID_REFILL_MS) - (s.raid.t || 0)), id); }
+    for (const x in add) if (!(add[x] > 0)) delete add[x];
+    return add;
+  };
+  const RETRO_NAME = (x) => x === 'crystal' ? '보석' : x === 'xpot' ? '경험치 물약' : x === 'xstone' ? '영혼석' : x === 'estone' ? '강화석' : C.ELEM_NAME[x.slice(2)] + ' 승급석';
   G.applyGifts = function (s, acctId) {
     s.gifts = s.gifts || {}; const got = [];
     for (const gf of G.GIFTS) {
@@ -30,6 +47,9 @@
       if (gf.pity) s.pity = (s.pity || 0) + gf.pity;   // 지정 소환 게이지
       if (gf.crystal) s.crystal += gf.crystal;
       if (gf.gold) s.gold += gf.gold;
+      if (gf.retro) { const a = G.dgRetro(s, Date.now()); if (!Object.keys(a).length) continue;   // 받을 차이가 없으면 알림 없이 수령 처리만
+        s.crystal += a.crystal || 0; G.giveUsh(s, a); s.estone = (s.estone || 0) + (a.estone || 0); s.xstone = (s.xstone || 0) + (a.xstone || 0); s.xpot = (s.xpot || 0) + (a.xpot || 0);
+        r.add = a; r.note = Object.keys(a).map(x => RETRO_NAME(x) + ' +' + a[x]).join(' · '); }
       got.push(r);
     }
     return got;

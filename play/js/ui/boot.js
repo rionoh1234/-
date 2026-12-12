@@ -11,6 +11,11 @@ function seasonCheck(old) {
 // ---------- 업데이트 안내(2026-12-05 사용자 '업데이트하면 팝업처럼 업데이트 목록 정리해서') ----------
 // 게시할 때마다 맨 앞에 { v: index.html의 ?v= 번호, d: 날짜, items: [...] }를 추가. 계정 저장 S.pnV(마지막으로 본 번호)보다 새 항목만 한 번 보여 줌
 const PATCH_NOTES = [
+  { v: 559, d: '12/13', items: [
+    '<b>수정 동굴 보석을 크게 올렸습니다</b> — 소탕 1회가 방치 보석 2시간분입니다(레이드 보석도 같은 기준)',
+    '수련의 숲(물약)·영혼의 제단(영혼석)·속성의 시련(승급석)·잊힌 대장간(강화석) 보상을 <b>2배</b>로 올렸습니다',
+    '이번 시즌에 예전 기준으로 받은 던전 보상의 <b>차이만큼 소급 지급</b>합니다(접속하면 1회)',
+  ] },
   { v: 558, d: '12/12', items: [
     '<b>자동 도전 버튼을 위쪽 배속 버튼 왼쪽</b>으로 옮겼습니다',
     '\'편성 · 강화\' 버튼을 없애고, <b>편성 프리셋·스탯 강화·유물 줄이 전투 화면 아래에 항상 보이게</b> 했습니다',
@@ -192,7 +197,7 @@ async function boot() {
   for (const id in S.heroes) S.seen[id] = 1;
   if (S.sshard == null) S.sshard = 0; if (!S.relics) S.relics = {};
   G.refill(S, Date.now()); updateBadge();
-  { const gifts = G.applyGifts(S, ACCT ? ACCT.id : ''); if (gifts.length) { save(); cloudSave(true); setTimeout(() => modal(`<h2>보상 도착</h2>${gifts.map(x => `<div class="tiny" style="margin:6px 0 4px">${x.gift.name}</div>${x.item ? eqCard(x.item, { noCmp: true }) : ''}${x.removed && x.removed.length ? `<div class="tiny" style="margin:0 0 6px">${x.removed.map(([nm, n]) => `${nm} −${n}`).join(' · ')}</div>` : ''}${x.items && x.items.length ? `<div class="eqbag">${x.items.map(it => eqCard(it, { small: true, noCmp: true })).join('')}</div>` : ''}${x.gift.pity ? `<div class="big"><span>지정 소환 +${x.gift.pity}</span></div>` : ''}${x.gift.gold || x.gift.crystal ? `<div class="big">${x.gift.gold ? `<span>+${fmt(x.gift.gold)} ${ico('gold')}</span>` : ''}${x.gift.crystal ? `<span>+${fmt(x.gift.crystal)} ${ico('crys')}</span>` : ''}</div>` : ''}`).join('')}`), 600); } }
+  { const gifts = G.applyGifts(S, ACCT ? ACCT.id : ''); if (gifts.length) { save(); cloudSave(true); setTimeout(() => modal(`<h2>보상 도착</h2>${gifts.map(x => `<div class="tiny" style="margin:6px 0 4px">${x.gift.name}</div>${x.item ? eqCard(x.item, { noCmp: true }) : ''}${x.removed && x.removed.length ? `<div class="tiny" style="margin:0 0 6px">${x.removed.map(([nm, n]) => `${nm} −${n}`).join(' · ')}</div>` : ''}${x.items && x.items.length ? `<div class="eqbag">${x.items.map(it => eqCard(it, { small: true, noCmp: true })).join('')}</div>` : ''}${x.gift.pity ? `<div class="big"><span>지정 소환 +${x.gift.pity}</span></div>` : ''}${x.note ? `<div class="tiny" style="margin:0 0 6px">${x.note}</div>` : ''}${x.gift.gold || x.gift.crystal ? `<div class="big">${x.gift.gold ? `<span>+${fmt(x.gift.gold)} ${ico('gold')}</span>` : ''}${x.gift.crystal ? `<span>+${fmt(x.gift.crystal)} ${ico('crys')}</span>` : ''}</div>` : ''}`).join('')}`), 600); } }
   { const back = G.dupeRestore(S); if (back.length) { save(); cloudSave(true); setTimeout(() => modal(`<h2>중복 영웅 복구</h2><div class="hgrid" style="margin-top:8px">${back.map(([id]) => heroCard(id, { noParty: true })).join('')}</div>`), 900); } }
   setTab('battle');
   if (fresh) S.pnV = CUR_V; else setTimeout(() => whenModalFree(showPatchNotes), 1500);   // 새로 시작한 계정엔 지난 내역을 보여 주지 않음

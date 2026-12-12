@@ -200,7 +200,7 @@ const BC = {
   },
   raidEnd(dmg, killed) {
     S.raid.total += dmg; if (dmg > S.raid.best) S.raid.best = dmg;
-    const rw = C.raidReward(dmg, this.st.params.boss.elem); S.crystal += rw.crystal; G.giveUsh(S, rw); S.sshard = (S.sshard || 0) + rw.sshard;
+    const rw = C.raidReward(dmg, this.st.params.boss.elem, C.dgCap(S)); S.crystal += rw.crystal; G.giveUsh(S, rw); S.sshard = (S.sshard || 0) + rw.sshard;
     feed(`레이드 ${killed ? '보스 처치' : '종료'} · 피해 ${fmt(dmg)} ${rewardTxt(rw)}`);
     this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead(); save(); renderTop();
   },
