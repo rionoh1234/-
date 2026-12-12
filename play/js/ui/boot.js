@@ -11,9 +11,11 @@ function seasonCheck(old) {
 // ---------- 업데이트 안내(2026-12-05 사용자 '업데이트하면 팝업처럼 업데이트 목록 정리해서') ----------
 // 게시할 때마다 맨 앞에 { v: index.html의 ?v= 번호, d: 날짜, items: [...] }를 추가. 계정 저장 S.pnV(마지막으로 본 번호)보다 새 항목만 한 번 보여 줌
 const PATCH_NOTES = [
+  { v: 554, d: '12/12', items: [
+    'v0553에서 바꿨던 <b>전멸 후 후퇴·재도전 방식을 예전(v0552)으로 되돌렸습니다</b>. 빠른 재등반도 다시 동작합니다',
+  ] },
   { v: 553, d: '12/12', items: [
     '<b>일일 임무에서 골드 강화를 뺐습니다</b>. 남은 임무 5개의 보석을 250 → 300으로 올려서 하루에 받는 합계(2,000)는 그대로입니다',
-    '<b>전멸 후 미끄러짐을 줄였습니다</b>. 전멸한 단계는 60초 뒤에만 다시 도전하고, 그동안은 바로 아래 단계에서 계속 사냥합니다. 벽 근처에서 +200씩 뛰어올랐다가 연달아 전멸하던 빠른 재등반은 첫 전멸에서 끝납니다',
     '장비 조합의 신화 등급업 화면에 <b>지금까지 시도·성공 횟수</b>가 표시됩니다',
   ] },
   { v: 552, d: '12/08', items: [
@@ -141,6 +143,7 @@ const CUR_V = (() => { const sc = document.querySelector('script[src*="boot.js"]
 const whenModalFree = (fn) => { const t = setInterval(() => { if ($('#modal').hidden) { clearInterval(t); fn(); } }, 500); };   // 보상 도착 등 다른 창이 닫힌 뒤에
 function showPatchNotes() {
   const seen = S.pnV || 0, list = PATCH_NOTES.filter(n => n.v > seen && n.v <= (CUR_V || 1e9)); if (!list.length) return;
+  if (seen === 553) delete S.rc;   // v0553이 첫 전멸에서 S.rc = 0으로 끝내 버린 빠른 재등반을 되살림(2026-12-12 사용자 '수정 롤백' — 12/06 세이브만 보고 고친 것이라)
   S.pnV = Math.max(seen, ...list.map(n => n.v)); save();
   modal(`<h2>업데이트 내역</h2>${list.map(n => `<div class="tiny" style="margin:10px 0 4px">v${String(n.v).padStart(4, '0')} · ${n.d}</div><ul style="margin:0;padding-left:18px;line-height:1.55;font-size:13px">${n.items.map(x => `<li style="margin:4px 0">${x}</li>`).join('')}</ul>`).join('')}<button class="btn p" style="width:100%;margin-top:14px" id="pn-ok">확인</button>`);
   $('#pn-ok').onclick = closeModal;
