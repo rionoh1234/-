@@ -525,7 +525,6 @@ function renderBattle(m) {
   m.innerHTML = `<div class="expedition"><canvas class="landscape" aria-hidden="true"></canvas><div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-auto"><svg width="16" height="16"><use href="#i-skull"/></svg><span></span></button><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
     <div id="fieldwrap"><canvas id="field" width="360" height="325"></canvas><div id="bstat" aria-hidden="true"></div><div id="feed"></div><div id="ultban" aria-hidden="true"><div class="ui"></div><div class="ut"><small></small><b></b><span class="ud"></span></div></div></div>
     <div id="pstrip"></div><button class="battle-details" aria-pressed="false">상세</button></div>
-    <div id="killov"><div id="presets"></div></div>
     <div class="card" id="uppanel"></div>
     <div class="card" id="relicpanel"></div>`;
   const details = m.querySelector('.battle-details');
@@ -535,11 +534,11 @@ function renderBattle(m) {
   $('#b-auto').onclick = () => { S.autoBoss = S.autoBoss === false; if (BC.st) BC.st.params.autoBoss = S.autoBoss !== false; save(); renderBattleHead(); };
   renderUpgrades();
   BC.start();
-  renderPresets();
   fitField();
 }
 // 편성 프리셋(2026-11-19 → 2026-11-22 속성별): 화·서·질·빛·어 = 저장한 편성 + 장비(공용 장비 3부위·출전 영웅 전용장비) 불러오기, '저장'을 누른 뒤 속성을 누르면 지금 편성·장비를 저장.
 // 보유하지 않게 된 영웅·남는 칸·분해한 장비는 빼고 불러옴(빠진 부위는 지금 장비 유지). 옛 번호 프리셋 S.presets는 그대로 남겨 둠(안 씀)
+// 2026-12-13 사용자 '프리셋은 정보 탭으로': 프리셋 줄(#presets)은 정보 탭 '출전 중' 카드 안(ui/heroes.js renderHeroes)
 let presetSave = false;
 function psetSnap() { const party = G.activeParty(S).slice(), ex = {}; G.ensureEx(S); for (const h of party) if (S.ex.on[h]) ex[h] = S.ex.on[h]; return { party, eq: Object.assign({}, G.ensureEq(S).on), ex }; }
 function psetIds(p) { return p.party.filter(id => S.heroes[id]).slice(0, G.slots(S)); }
@@ -562,7 +561,7 @@ function renderPresets() {
     if (presetSave) { T[e] = psetSnap(); presetSave = false; save(); toast(`${nm} 편성 저장`); renderPresets(); return; }
     const p = T[e]; if (!p) return; const ids = psetIds(p); if (!ids.length) return; if (psetSame(p)) return;
     S.party = ids; for (const k in p.eq || {}) if (p.eq[k]) G.eqEquip(S, p.eq[k]); for (const h in p.ex || {}) G.exEquip(S, p.ex[h]);
-    partyChanged(); renderBattleHead(); renderPresets(); toast(`${nm} 편성`); });
+    partyChanged(); renderBattleHead(); renderHeroes($('#main')); toast(`${nm} 편성`); });   // 프리셋 줄은 정보 탭에만 있음 — 출전 칸까지 다시 그림
   $('#pset-save').onclick = () => { presetSave = !presetSave; renderPresets(); };
 }
 // 2026-12-12 사용자 '편성·강화 버튼 지우고 프리셋이랑 강화·유물 그냥 계속 보이게': 전투 장면 높이 = 화면에서 프리셋 줄·스탯 강화·유물(접힌 높이)을 뺀 나머지 — 스크롤 없이 한 화면. 패널을 펼치면 장면은 그대로 두고 아래로 스크롤.

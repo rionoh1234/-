@@ -299,7 +299,7 @@ function render() {
   renderTop(); if (S && S.dg) updateBadge();
   if (SPLIT && tab === 'battle') { setTab('heroes'); return; }
   const m = $('#main'), bp = $('#bpane'); m.scrollTop = 0; m.dataset.screen = tab;
-  if (SPLIT) { if (!bp.firstChild) renderBattle(bp); else { BC.start(); renderPresets(); renderUpgrades(); fitField(); } }
+  if (SPLIT) { if (!bp.firstChild) renderBattle(bp); else { BC.start(); renderUpgrades(); fitField(); } }
   else if (bp.firstChild) bp.innerHTML = '';
   if (tab === 'battle') renderBattle(m);
   else if (tab === 'heroes') renderHeroes(m);

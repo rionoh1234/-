@@ -7,8 +7,7 @@
 #bhead .stage small { color: #9bd9c9; font-weight: 650; }
 #bhead .nav .btn { min-height: 44px; border-radius: 8px; }
 #fieldwrap { border-color: #52656a; border-radius: 9px; }
-#killov { margin-inline: 0; }
-#presets { width: 100%; flex-wrap: wrap; gap: 3px; }
+#presets { width: 100%; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
 #presets .pset { flex: 1 0 25px; min-width: 0; height: 36px; padding-inline: 2px; margin-inline: 0; }
 #presets .sv { flex-basis: 34px; }
 #pstrip .ps { border-radius: 7px; background: #19222a; }
@@ -47,6 +46,5 @@
 .hero-caption b { font-size: clamp(10px,3cqw,13px); line-height: 1.1; }
 .hero-caption i { color: #f9d590; font: 9px var(--font); }
 #pstrip .bf:empty { display: none; }
-#killov { margin-top: 6px; }
 #pstrip .hero-caption { inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 4px; background: linear-gradient(0deg,#080e17ed,transparent 42%,transparent 78%,#1018207a); text-shadow: 0 1px 3px #111; pointer-events: none; }
 #pstrip .hero-caption i { align-self: flex-start; }

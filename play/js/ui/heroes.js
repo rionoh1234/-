@@ -36,12 +36,13 @@ function renderHeroes(m) {
   if (!S.heroes[featuredHero]) featuredHero = ap[0] || owned[0];
   m.innerHTML = `${viewSeg('hero', ['hero', '영웅'], ['equip', '장비'], 'hv')}${featuredHero ? heroShowcase(featuredHero, owned) : ''}
     <div class="pcard"><div class="ph"><div>출전 중 <b>${ap.length}</b> / ${slots}</div></div>
-    <div class="party">${[0, 1, 2, 3, 4].map(i => { if (i >= slots) return `<div class="slot locked">잠김<br>${C.SLOT_UNLOCK[i]}스테이지</div>`; const id = S.party[i]; return id && S.heroes[id] ? `<div class="slot filled ${i === 0 ? 'main' : ''} ${G.canLB(S, id) ? 'lbready' : ''}" data-slot="${i}"><span class="tag">${i + 1}</span><img src="${imgOf(id)}" alt="${byId(id).name}"><em class="snm">${byId(id).name.split(' ').pop()}</em><em class="sinf num">${slotInfo(id)}</em></div>` : `<div class="slot" data-slot="${i}"><span class="tag">${i + 1}</span>빈 자리</div>`; }).join('')}</div></div>
+    <div class="party">${[0, 1, 2, 3, 4].map(i => { if (i >= slots) return `<div class="slot locked">잠김<br>${C.SLOT_UNLOCK[i]}스테이지</div>`; const id = S.party[i]; return id && S.heroes[id] ? `<div class="slot filled ${i === 0 ? 'main' : ''} ${G.canLB(S, id) ? 'lbready' : ''}" data-slot="${i}"><span class="tag">${i + 1}</span><img src="${imgOf(id)}" alt="${byId(id).name}"><em class="snm">${byId(id).name.split(' ').pop()}</em><em class="sinf num">${slotInfo(id)}</em></div>` : `<div class="slot" data-slot="${i}"><span class="tag">${i + 1}</span>빈 자리</div>`; }).join('')}</div><div id="presets"></div></div>
     <h3 style="margin:12px 0 6px">보유 영웅 <span class="muted num">${shown.length}</span></h3>
     <div class="hfilt"><button class="fchip ${!heroFE ? 'on' : ''}" data-fe="">전체</button>${C.ELEMS.map(e => `<button class="fchip ${heroFE === e ? 'on' : ''}" data-fe="${e}">${elemDot(e)}${C.ELEM_NAME[e]}</button>`).join('')}</div>
     <div class="hfilt"><button class="fchip ${!heroFS ? 'on' : ''}" data-fs="0">전체</button>${[3, 2, 1].map(n => `<button class="fchip ${heroFS === n ? 'on' : ''}" data-fs="${n}">★${n}</button>`).join('')}</div>
     <div class="hgrid">${shown.map(id => heroCard(id)).join('')}</div>`;
   bindViewSeg(m, 'hv', v => heroView = v);
+  renderPresets();
   const strip = m.querySelector('.guild-strip');
   if (strip) {
     const current = strip.querySelector('[aria-pressed=true]');

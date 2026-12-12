@@ -27,8 +27,6 @@
 #ultban .ud i { font-style: normal; font-size: 11px; font-weight: 800; line-height: 18px; padding: 0 7px; border-radius: 999px; color: #fff; background: color-mix(in srgb, var(--uc) 30%, rgba(8,10,24,.75)); border: 1px solid color-mix(in srgb, var(--uc) 70%, transparent); white-space: nowrap; }
 @keyframes ulpan { 0% { transform: translateX(-9%); opacity: .55; } 18% { opacity: 1; } 100% { transform: translateX(0); opacity: 1; } }
 @keyframes ulswap { from { opacity: 0; transform: translateY(30%); } to { opacity: 1; transform: none; } }
-#killov { display: flex; align-items: center; gap: 8px; line-height: 1; margin: 7px 2px 0; }   /* 처치 수·'보스 전투 중' 글자와 노란 막대는 삭제(2026-11-19 사용자) — 이 줄엔 편성 프리셋만 */
-#killov .bar { flex: 1; height: 5px; }
 /* 편성 프리셋 1·2·3·저장 (2026-11-19) — 처치 막대 줄 왼쪽 */
 #presets { display: flex; gap: 4px; flex: none; }
 .pset { height: 24px; min-width: 26px; padding: 0 6px; border-radius: 7px; border: 1px solid var(--line2); background: var(--inset); color: var(--fg3); font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -40,9 +38,6 @@
 .pset.pe.on { color: var(--goldink); background: var(--ec); border-color: var(--ec); }
 .pset.pn.first { margin-left: 5px; }   /* 번호 프리셋 1·2·3(2026-12-02) — 속성 프리셋과 띄움 */
 .pset.sv { color: var(--fg2); margin-left: 5px; } .pset.sv.on { color: var(--goldink); background: var(--gold); border-color: var(--gold); }
-#killov .bar i { transition: width .2s; }
-#killov #killtxt { font-size: 11px; font-weight: 600; color: var(--fg2); white-space: nowrap; order: 2; }
-#killov #killtxt b { font-weight: 800; }
 /* 보스 도전 켜짐: 테두리를 따라 빛이 시계방향으로 회전 */
 #b-auto { position: relative; overflow: hidden; isolation: isolate; }
 #b-auto > span { position: relative; z-index: 2; }
