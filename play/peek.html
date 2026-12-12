@@ -9,6 +9,7 @@
   body { font: 14px/1.5 system-ui, sans-serif; background: #10141c; color: #dfe4ee; margin: 0; padding: 14px; }
   h1 { font-size: 16px; margin: 0 0 8px; } input, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #3a4558; background: #1a2130; color: inherit; }
   button { cursor: pointer; } form { display: grid; gap: 8px; max-width: 320px; } pre { white-space: pre-wrap; word-break: break-all; background: #0b0f16; padding: 10px; border-radius: 8px; }
+  [hidden] { display: none !important; }   /* form의 display: grid가 hidden 속성을 덮어써서 로그인 뒤에도 입력 칸이 보였음 */
   .muted { color: #8a94a8; } table { border-collapse: collapse; } td { padding: 1px 10px 1px 0; }
 </style>
 </head>
@@ -23,7 +24,7 @@
   <button>로그인</button>
 </form>
 <div id="sum"></div>
-<p><button id="re" hidden>새로 읽기</button> <button id="out" hidden>로그아웃</button></p>
+<p><button id="re" hidden>새로 읽기</button> <button id="cp" hidden>저장 복사</button> <button id="out" hidden>로그아웃</button> <span id="cpm" class="muted"></span></p>
 <details><summary>기록 전체</summary><pre id="log"></pre></details>
 <details><summary>저장 원문(JSON)</summary><pre id="raw"></pre></details>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -58,9 +59,13 @@ const auth = firebase.auth(), fs = firebase.firestore();
 async function load() { const u = auth.currentUser; if (!u) return;
   try { $('#st').textContent = '읽는 중…'; const sn = await fs.doc('users/' + u.uid).get(); if (!sn.exists) { $('#st').textContent = '이 계정에는 저장이 없습니다'; return; } render(sn.data(), u.email); }
   catch (e) { $('#st').textContent = '읽기 실패: ' + ((e && e.code) || e); } }
-auth.onAuthStateChanged((u) => { $('#f').hidden = !!u; $('#re').hidden = $('#out').hidden = !u; if (u) load(); else { $('#st').textContent = '게임 계정으로 로그인하면 저장을 읽습니다'; $('#sum').innerHTML = ''; window.PEEK = null; } });
+auth.onAuthStateChanged((u) => { $('#f').hidden = !!u; $('#re').hidden = $('#cp').hidden = $('#out').hidden = !u; if (u) load(); else { $('#st').textContent = '게임 계정으로 로그인하면 저장을 읽습니다'; $('#sum').innerHTML = ''; window.PEEK = null; } });
 $('#f').onsubmit = async (ev) => { ev.preventDefault(); try { $('#st').textContent = '로그인 중…'; await auth.signInWithEmailAndPassword($('#mail').value.trim().toLowerCase(), $('#pw').value); } catch (e) { $('#st').textContent = '로그인 실패: ' + ((e && e.code) || e); } };
 $('#re').onclick = load; $('#out').onclick = () => auth.signOut();
+// 저장 복사: 이 화면에 로그인한 기기(폰)에서 저장 원문을 복사해 대화에 붙여 넣는 용도. 클립보드를 못 쓰는 앱 내 브라우저에서는 원문을 펼쳐 선택해 둠
+$('#cp').onclick = async () => { const t = $('#raw').textContent; if (!t) { $('#cpm').textContent = '아직 읽은 저장이 없습니다'; return; }
+  try { await navigator.clipboard.writeText(t); $('#cpm').textContent = '복사했습니다 (' + Math.round(t.length / 1024) + 'KB)'; }
+  catch (e) { const d = $('#raw').closest('details'); d.open = true; const r = document.createRange(); r.selectNodeContents($('#raw')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $('#cpm').textContent = '자동 복사가 막혀 있습니다. 선택된 글을 길게 눌러 복사하세요'; } };
 setInterval(() => { if (!document.hidden) load(); }, 60000);   // 게임의 클라우드 저장 주기(60초)와 같게
 </script>
 </body>
