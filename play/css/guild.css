@@ -41,15 +41,7 @@
 #bhead #bstage small{color:#ffe1a2;margin:0;font-size:10px}
 #bhead #b-speed{width:66px;color:#ffd95b;font-size:18px}
 #b-speed:before{content:'▶▶';letter-spacing:-4px;margin-right:6px;font-size:12px}
-#encounter #enc-name{font-size:16px;grid-column:2;grid-row:1}
-#encounter #bchips{grid-column:3;grid-row:1}
-#encounter .enc-meter{grid-column:1/-1;position:relative;text-align:right}
-#encounter .enc-meter span{position:absolute;right:6px;top:1px;color:white;text-shadow:1px 1px 2px black;font-weight:800}
-#encounter progress{height:15px;margin:0;background:#471618}
-#encounter progress::-webkit-progress-bar{background:#511918}
-#encounter progress::-webkit-progress-value{background:linear-gradient(#ff8b66,#d7281e 45%,#941412)}
 .expedition #encounter{position:static;background:none;border:0;box-shadow:none;display:contents}
-.expedition .enemy-strip{position:absolute;inset:max(12%,68px) 3% auto;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 8px;background:#241518ec;padding:5px 9px;border:2px solid #ffbf65;border-radius:9px;box-shadow:0 0 0 2px #3e2419;z-index:2}
 #encounter #b-auto,.manage-party{position:absolute;bottom:2%;min-height:38px;padding:5px 15px;font-size:13px;right:3%;left:auto}
 #encounter #b-auto[aria-pressed=true]:after{content:'';width:24px;height:13px;border-radius:10px;background:radial-gradient(circle at 74% 50%,white 5px,transparent 6px),#67bb27}
 .manage-party{left:3%;right:auto}

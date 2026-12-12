@@ -340,7 +340,6 @@ const BC = {
     const st = this.st; this.tickRetry();
     const kb = $('#killbar'); if (kb) { const q = st.params.quota || 1; kb.firstElementChild.style.width = Math.min(100, st.kills / q * 100) + '%'; $('#killtxt').innerHTML = st.params.mode === 'raid' ? '레이드' : (st.boss ? '<b>보스 전투 중</b>' : `<b>${Math.min(st.kills, q)}</b> / ${q}`); }
     if (this.ctx.kind !== 'stage' && this.ctx.kind !== 'tower' && this._hudN++ % 60 === 0) { /* 던전·레이드 중 */ }
-    updateEncounter(st);
     updPStrip(); updBossStat();
     if (st.boss && !this._bossBar) this._bossBar = true;
   },
@@ -522,44 +521,17 @@ function feed(html) { // 전장 좌측 상단 획득 알림: 최대 4줄, 3초 �
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 520); }, 3000);
 }
 
-function updateEncounter(st) {
-  const panel = $('#encounter');
-  if (!panel) return;
-  const live = st.boss;
-  const boss = live || st.params.boss;
-  const quota = Math.max(1, st.params.quota || 1);
-  const percent = live ? Math.round(100 * live.hp / Math.max(1, live.maxHp)) : 100 * st.kills / quota;
-  const detail = live ? `보스 체력 · ${Math.max(0, percent)}%` : `사냥 진행 · ${Math.min(st.kills, quota)} / ${quota}`;
-  const name = boss?.name || ctxTitle();
-  const key = [name, !!live, detail].join('|');
-  if (panel.dataset.snapshot === key) return;
-  panel.dataset.snapshot = key;
-  const labels = [['#enc-name', name], ['#enc-label', live ? '보스 교전 중' : '다음 상대'], ['#enc-detail', detail]];
-  for (const [id, label] of labels) {
-    const node = panel.querySelector(id);
-    if (node.textContent !== label) node.textContent = label;
-  }
-  const meter = panel.querySelector('progress');
-  const value = Math.max(0, Math.min(100, percent));
-  if (meter.value !== value) meter.value = value;
-  panel.classList.toggle('in-combat', !!live);
-}
 function renderBattle(m) {
-  m.innerHTML = `<div class="expedition"><canvas class="landscape" aria-hidden="true"></canvas><div id="bhead"><div class="stage" id="bstage"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
+  m.innerHTML = `<div class="expedition"><canvas class="landscape" aria-hidden="true"></canvas><div id="bhead"><div class="stage" id="bstage"></div><div class="hchips" id="bchips"></div><div class="nav"><button class="btn" id="b-speed" aria-label="배속"></button><button class="btn" id="b-exit" aria-label="나가기" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button></div></div>
     <div id="fieldwrap"><canvas id="field" width="360" height="325"></canvas><div id="bstat" aria-hidden="true"></div><div id="feed"></div><div id="ultban" aria-hidden="true"><div class="ui"></div><div class="ut"><small></small><b></b><span class="ud"></span></div></div></div>
-    <section id="encounter" aria-label="전투 현황">
-      <div class="enemy-strip"><div class="enc-label" id="enc-label"></div><div class="hchips" id="bchips"></div>
-      <strong id="enc-name"></strong>
-      <div class="enc-meter"><span id="enc-detail"></span><progress id="enc-progress" max="100" value="0" aria-labelledby="enc-detail"></progress></div>
-    </div><button class="btn" id="b-auto"><svg width="16" height="16"><use href="#i-skull"/></svg><span></span></button></section>
+    <section id="encounter" aria-label="보스 도전"><button class="btn" id="b-auto"><svg width="16" height="16"><use href="#i-skull"/></svg><span></span></button></section>
     <div id="pstrip"></div><button class="battle-details" aria-pressed="false">상세</button><button class="manage-party">편성 · 강화 ⌄</button></div>
-    <div class="party-heading"><h3>출전 영웅</h3><span id="party-count"></span></div>
     <div id="killov"><div id="presets"></div></div>
     <div class="card" id="uppanel"></div>
     <div class="card" id="relicpanel"></div>`;
   const details = m.querySelector('.battle-details');
   details.onclick = () => details.setAttribute('aria-pressed', m.querySelector('.expedition').classList.toggle('detailed'));
-  m.querySelector('.manage-party').onclick = () => m.querySelector('.party-heading').scrollIntoView({block:'start'});
+  m.querySelector('.manage-party').onclick = () => m.querySelector('#killov').scrollIntoView({block:'start'});
   $('#b-exit').onclick = () => { if (BC.ctx.kind !== 'dungeon' && BC.ctx.kind !== 'tower' && BC.ctx.kind !== 'dummy') return; BC.ctx = { kind: 'stage' }; BC.st = null; BC.rebuild(false); renderBattleHead(); save(); };   // 던전·탑 도중 나가기(예전에는 '이전 스테이지' 버튼이 겸했음)
   $('#b-speed').onclick = () => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; save(); renderBattleHead(); };
   $('#b-auto').onclick = () => { S.autoBoss = S.autoBoss === false; if (BC.st) BC.st.params.autoBoss = S.autoBoss !== false; save(); renderBattleHead(); };
@@ -650,7 +622,6 @@ function openElemInfo(be) {
 function renderPStrip() {
   const el = $('#pstrip'); if (!el || !BC.st) return; const hs = BC.st.heroes; const stage = BC.ctx.kind === 'stage';
   const n = stage ? Math.max(hs.length, G.slots(S)) : hs.length; const be = bossElem(); const key = hs.map(h => h.id).join(',') + '|' + n + '|' + be;
-  $('#party-count').textContent = hs.length + ' / ' + n;
   if (el.dataset.k === key && el.children.length) return; el.dataset.k = key;
   el.innerHTML = Array.from({ length: n }, (_, i) => { const h = hs[i];
     return h ? `<button class="ps e-${h.elem} ${i === 0 ? 'main' : ''}" data-id="${h.id}" aria-label="${h.name}"><span class="dm num"><svg width="9" height="9"><use href="#i-sword"/></svg><b>-</b></span><span class="pp"><img class="party-dot" src="${imgOf(h.id)}" alt="">${advMark(h.elem, be)}<span class="hero-hp"></span></span><span class="hpb"><i></i></span><span class="bf"></span><span class="sks">${h.skills.map(sk => `<i class="skc ${sk.ult ? 'ult' : ''}"${sk.icon ? ` style="${C.skIcoBg(sk.icon)}"` : ''}>${sk.icon ? '' : '<svg width="14" height="14"><use href="#i-skill"/></svg>'}<em></em></i>`).join('')}</span></button>`
@@ -694,7 +665,8 @@ function renderBattleHead() {
     head = `<small>필드 사냥 · ${head}</small>${region}`;
   }
   st.innerHTML = head; const hc = $('#bchips'); if (hc) { hc.innerHTML = chips.join(''); hc.classList.toggle('one', chips.length <= 1); }
-  const bh = $('#encounter'); bh.querySelectorAll('[data-gim]').forEach(b => b.onclick = () => openGim(b.dataset.gim));
+  const bh = $('#bhead'); bh.querySelectorAll('[data-gim]')   // 2026-12-12 사용자 '빼달라 했던 거 그대로 다시 빼줘': 12/06(v0543)에 뺀 '다음 상대' 패널·'출전 영웅' 제목을 D안에서도 삭제, 꼬리표는 제목 줄로
+  bh.querySelectorAll('[data-gim]').forEach(b => b.onclick = () => openGim(b.dataset.gim));
   bh.querySelectorAll('[data-elinfo]').forEach(b => b.onclick = () => openElemInfo(b.dataset.elinfo));
   fitTitle();
   renderPStrip();
@@ -702,7 +674,6 @@ function renderBattleHead() {
   const isStage = BC.ctx.kind === 'stage';   // 보스 도전 켬/끔은 스테이지에서만 의미가 있음 → 던전·탑에서는 그 자리에 나가기
   $('#b-auto').hidden = !isStage; $('#b-exit').hidden = !(BC.ctx.kind === 'dungeon' || BC.ctx.kind === 'tower' || BC.ctx.kind === 'dummy');
   $('#b-auto span').textContent = S.autoBoss !== false ? '자동 도전 켜짐' : '자동 도전 꺼짐';
-  if (BC.st) updateEncounter(BC.st);   // 켜져 있으면 테두리 빛이 시계방향으로 돈다
   $('#b-auto').setAttribute('aria-pressed', S.autoBoss !== false ? 'true' : 'false');
 }
 function upValue(key) {
