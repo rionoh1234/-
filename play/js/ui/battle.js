@@ -132,7 +132,8 @@ const BC = {
           }
           if (front && S.maxClear < C.STAGE_MAX) S.stage = S.maxClear + 1;
           else if (S.autoBoss !== false && stage < S.maxClear) { const fb = this.fb; let nx = stage + 1;   // 물러나 있던 곳의 보스를 잡으면 한 단계 위로
-            if (fb) { fb.lo = stage; fb.step = 1; if (fb.hi != null && fb.hi > nx) nx = Math.floor((stage + fb.hi) / 2) || nx; }   // 전멸했던 곳(hi)까지 남은 거리의 절반만큼 위로
+            if (fb) { fb.lo = stage; fb.step = 1;   // 전멸했던 곳(hi)까지 남은 거리의 절반만큼 위로. hi 바로 아래까지 왔으면 재도전 대기(retryAt)가 끝날 때까지 이 단계에서 파밍(2026-12-12, 아래 fallback 주석), hi를 깨면 잊음
+              if (fb.hi != null) { if (stage >= fb.hi) fb.hi = null; else if (fb.hi > nx) nx = Math.floor((stage + fb.hi) / 2) || nx; else if (this.retryAt && Date.now() < this.retryAt) nx = stage; } }
             // 2026-12-06 사용자 '다시 등반할 때도 빠른 진격, 이번에만': v0529로 떨어진 계정이 최고 기록까지 다시 오를 때 한 번만. 보스를 RUSH.sec 안에 잡으면 RUSH.n 위로(보상 없이 이동만). 최전선에 닿으면 S.rc = 0으로 끝
             if (S.rc !== 0 && this.bossAt != null && st.t - this.bossAt >= 0 && st.t - this.bossAt <= C.RUSH.sec) { const j = Math.min(S.maxClear, stage + C.RUSH.n); if (j > nx) { nx = j; addLog(`<b>빠른 재등반</b> ${stage} → ${nx}`); bigPop('rush', '빠른 재등반', `${stage} → ${nx}`, 1200); } }
             this.bossAt = null; S.stage = nx; }
@@ -183,7 +184,11 @@ const BC = {
     if (cur > S.maxClear) { to = S.maxClear; fb.step = 1; fb.lo = null; }
     else if (fb.lo != null && fb.lo < cur) to = Math.floor((fb.lo + cur) / 2);
     else { to = cur - fb.step; fb.step *= 2; }
-    fb.hi = cur; to = Math.max(1, to);
+    // 2026-12-12 사용자 '운 좋으면 올라가고 운 나쁘면 쭉 미끄러지고 반복, 100층도 못 올라감': 12/06 세이브 6시간 시뮬에서 전멸 2,297번·보스 543번, 30,382~30,699를 오르내림.
+    //   원인 ① 빠른 재등반(S.rc)이 최전선(maxClear 44,901)에 닿아야 끝나는데 벽이 30,500이라 영영 안 끝나, 보스를 빨리 잡을 때마다 +200 → 연속 전멸로 이분 탐색(6시간에 261번)
+    //        ② 보스를 잡으면 60초 대기와 상관없이 방금 전멸한 단계로 바로 다시 올라감
+    //   → 첫 전멸에서 빠른 재등반을 끝내고(벽에 닿았다는 뜻), 전멸한 단계는 60초 뒤에만 다시 도전. 결과: 전멸 472번·보스 1,212번, 30,415~30,485(scratchpad slide.js)
+    fb.hi = cur; to = Math.max(1, to); if (cur <= S.maxClear) S.rc = 0;
     if (S.maxClear >= 1 && to >= 1 && to < S.stage) { S.stage = to; this.retryAt = Date.now() + 60000; F.setParams(this.st, this.params()); addLog(`${S.stage}스테이지에서 재정비 (60초 후 재도전)`); renderBattleHead(); }
   },
   dummyEnd() {   // 허수아비 기록: 편성·허수아비 속성·총 피해·영웅별 피해(최근 12개)

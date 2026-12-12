@@ -193,18 +193,20 @@
   // 장착 장비 합산 효과 (부위 강화 반영)
   // 신화 등급업: 같은 이름 레전드 MYTH_NEED-1개(장착·잠금 제외)를 소모해 레전드 → 신화
   G.mythMats = function (s, it) { const eq = G.ensureEq(s); return eq.items.filter(x => x !== it && x.u === it.u && x.g === 4 && !G.eqIsOn(s, x) && !x.lk).sort((a, b) => G.eqScore(s, a) - G.eqScore(s, b)); };
+  // 누적 시도·성공(2026-12-12 사용자 '30% 맞냐, 기록되냐'): 성공 횟수는 이때부터 기록. 그전 몫은 가진 신화 수 + 신화 돌파에 쓴 수로 채움(분해한 신화는 빠지므로 실제보다 적을 수 있음)
+  G.mythStat = function (s) { const t = s.stats || {}; return { n: t.mythTry || 0, ok: t.mythOk != null ? t.mythOk : G.ensureEq(s).items.reduce((a, x) => a + (x.g === 5 ? 1 + (x.lb || 0) : 0), 0) }; };
   G.mythUp = function (s, it, rng) {
     rng = rng || Math.random;
     const u = it && it.u && G.eqUnique(it.u); if (!u || it.g !== 4 || !u.myth) return { err: '신화로 올릴 수 없는 장비입니다' };
     const mats = G.mythMats(s, it); if (mats.length < C.MYTH_NEED - 1) return { err: '같은 레전드가 부족합니다' };
     if ((s.crystal || 0) < C.MYTH_COST) return { err: '보석이 부족합니다' };
     const eq = G.ensureEq(s); const use = mats.slice(0, C.MYTH_NEED - 1); eq.items = eq.items.filter(x => !use.includes(x)); s.crystal -= C.MYTH_COST;
-    s.stats = s.stats || {}; s.stats.mythTry = (s.stats.mythTry || 0) + 1;
+    s.stats = s.stats || {}; s.stats.mythOk = G.mythStat(s).ok; s.stats.mythTry = (s.stats.mythTry || 0) + 1;
     if (rng() >= C.MYTH_RATE) return { fail: true, used: use.length };   // 실패: 재료만 소모, 본체는 레전드 그대로
     it.o = it.o.map((x, i) => G.eqFixed(it, i) ? [x[0], 5, Math.round(x[2] * C.mythMult(x[0]) * 10000) / 10000] : x); it.g = 5; it.mv = 2;
     { const pool = C.EQ_OPT_KEYS, k = pool[Math.floor(rng() * pool.length)];   // 종류 중복 허용   // 신화 추가 줄 = 무작위 종류·등급(L 2% 포함, 2026-11-24)
       it.o.push(G.eqRoll(k, true, rng)); }
-    eq.mdex = eq.mdex || {}; eq.mdex[u.id] = 1; delete it.ol;
+    eq.mdex = eq.mdex || {}; eq.mdex[u.id] = 1; delete it.ol; s.stats.mythOk++;
     return { ok: true, used: use.length };
   };
   // 신화 돌파: 같은 신화(장착·잠금 제외, 돌파 낮은 것부터) 1개 + 보석 → 본체 +1

@@ -79,6 +79,7 @@ function renderMythFusion(m) {
       <div class="fslots">${slots}<svg class="farrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         <div class="fout eqmyth"><span class="q">?</span><span class="eqg5" style="font-size:11px;font-weight:800">신화</span></div></div>
       <div class="fnote">${base ? `<b class="eqg4">${G.eqName(base)}</b> <span class="num">${Math.min(N, mats.length + 1)}/${N}</span> · ` : ''}<b class="num">${Math.round(C.MYTH_RATE * 100)}%</b> · <b style="color:${S.crystal >= C.MYTH_COST ? 'var(--crys2)' : 'var(--bad)'}">${ico('crys')} ${fmt(C.MYTH_COST)}</b></div>
+      ${(() => { const t = G.mythStat(S); return t.n ? `<div class="fnote muted num" style="margin-top:2px">지금까지 ${t.n}번 시도 · ${t.ok}번 성공 (${Math.round(t.ok / t.n * 100)}%)</div>` : ''; })()}
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn myth ${ok ? 'p' : ''}" id="mfuse-go" ${ok ? '' : 'disabled'} style="flex:1">신화 등급업</button></div></div>
     <h3>레전드 <span class="muted num">${bases.length}</span></h3>
     <div class="eqbag">${bases.map(({ it, n }) => eqCard(it, { small: true, noCmp: true, on: G.eqIsOn(S, it) }).replace('class="eqcard', `class="eqcard ${it.id === fuse.mbase ? 'fsel' : ''} ${n >= N ? '' : 'dim'}`).replace('<div class="emain">', `<div class="emain"><span class="mcnt num ${n >= N ? 'ok' : ''}">${n}/${N}</span>`)).join('')}</div>`;

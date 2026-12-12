@@ -18,7 +18,6 @@
   wrap('applyDungeonClear', 'dg', () => 1);
   wrap('pull', 'pull', (r, a) => (r ? a[1] : 0));
   wrap('eqPull', 'eqpull', (r, a) => (r ? a[1] : 0));
-  wrap('upgrade', 'up', (r) => r || 0);
 
   G.dailyList = function (s) { const d = G.dailyEnsure(s); return C.DAILY.map(m => ({ m, v: Math.min(m.n, d.c[m.id] || 0), done: (d.c[m.id] || 0) >= m.n, got: !!d.got[m.id] })); };
   G.dailyClaim = function (s, id) { const d = G.dailyEnsure(s); const m = C.DAILY.find(x => x.id === id); if (!m || d.got[id] || (d.c[id] || 0) < m.n) return 0; d.got[id] = 1; s.crystal += C.DAILY_GEM; return C.DAILY_GEM; };
