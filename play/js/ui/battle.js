@@ -37,6 +37,12 @@ function footGap(im, key) {
   } catch (e) { FOOT[key] = 0; }
   return FOOT[key];
 }
+// 진단 기록(2026-12-12 사용자 '현재 상황을 로그로 볼 수 있게'): 스테이지 전투의 전멸(w)·재도전(r)·보스 처치(c, 연속은 한 줄로)·빠른 재등반(j)·빠른 진격(f)을 저장(S.dl)에 최근 300줄까지 남김.
+//   클라우드 저장에 실려 가고 peek.html(읽기 전용)이 읽음. 기록만 하며 게임 동작은 바꾸지 않음. 한 줄 = [초, 종류, …](형식은 peek.html line())
+function dlog(k, a, b, c, d) { const L = S.dl || (S.dl = []), t = Math.round(Date.now() / 1000), e = L[L.length - 1];
+  if (k === 'c') { if (e && e[1] === 'c') { e[3] = a; e[4]++; e[5] = t; } else L.push([t, k, a, a, 1, t]); }
+  else L.push([t, k, a, b, c, d].filter(x => x !== undefined));
+  if (L.length > 300) L.splice(0, L.length - 300); }
 // ---------- 전투 (필드 자동사냥) ----------
 const BC = {
   ctx: { kind: 'stage' }, st: null, running: false, raf: null, last: 0, acc: 0, logs: [], retryAt: 0, cv: null, cx: null, dpr: 1, bossBanner: 0, deadRecent: [], _hudN: 0,
@@ -111,7 +117,7 @@ const BC = {
       else if (e.t === 'bosskill') {
         this.kfx = { x: e.x == null ? F.W - 60 : e.x, y: e.y == null ? 160 : e.y, t: 0, elem: e.elem, gate: !!st.params.gate };
         if (k === 'stage') {
-          const first = stage > S.maxClear; const rw = G.applyBossClear(S, stage);
+          const first = stage > S.maxClear; const rw = G.applyBossClear(S, stage); dlog('c', stage);
           feed(`+${fmt(rw.gold)}${ico('gold')} +${rw.crystal}${ico('crys')}${rw.sshard ? ' +' + rw.sshard + ico('ssh') : ''}`);
           const dr = G.eqDrop(S, stage);
           if (dr && dr.kept) { feed(`<span class="eqg${dr.it.g}">${G.eqName(dr.it)}</span>${dr.equipped ? ' · 장착' : dr.better ? ' <b style="color:var(--good)">▲</b>' : ''}`); if (dr.equipped) this._rb = true; }
@@ -121,7 +127,7 @@ const BC = {
           if (first && stage % (100 * C.STAGE_DISP) === 0) feed(`심화 ${stage / (100 * C.STAGE_DISP)} 지역 개방`);
           const front = S.autoBoss !== false && stage === S.maxClear;
           if (first && front && this.bossAt != null && st.t - this.bossAt >= 0 && st.t - this.bossAt <= C.RUSH.sec && stage < C.STAGE_MAX) {   // 빠른 진격(RUSH.min 미만은 RUSH.low씩)
-            const R = G.rush(S, stage >= C.RUSH.min ? C.RUSH.n : C.RUSH.low); this.bossAt = null;
+            const R = G.rush(S, stage >= C.RUSH.min ? C.RUSH.n : C.RUSH.low); this.bossAt = null; dlog('f', R.from, R.to);
             const slotUp = C.SLOT_UNLOCK.some(x => x >= R.from && x <= R.to); if (slotUp) feed(`동료 슬롯 개방 · ${C.partySlots(S.maxClear)}명`);
             feed(`<b style="color:var(--gold)">빠른 진격</b> ${R.from}~${R.to} +${fmt(R.gold)}${ico('gold')} +${fmt(R.crystal)}${ico('crys')}${R.sshard ? ' +' + R.sshard + ico('ssh') : ''}`);
             for (const dr of R.drops) { if (dr.equipped) this._rb = true; if (dr.it.g >= 4) feed(`<span class="eqg${dr.it.g}">${G.eqName(dr.it)}</span>${dr.equipped ? ' · 장착' : ''}`); }
@@ -134,7 +140,7 @@ const BC = {
           else if (S.autoBoss !== false && stage < S.maxClear) { const fb = this.fb; let nx = stage + 1;   // 물러나 있던 곳의 보스를 잡으면 한 단계 위로
             if (fb) { fb.lo = stage; fb.step = 1; if (fb.hi != null && fb.hi > nx) nx = Math.floor((stage + fb.hi) / 2) || nx; }   // 전멸했던 곳(hi)까지 남은 거리의 절반만큼 위로
             // 2026-12-06 사용자 '다시 등반할 때도 빠른 진격, 이번에만': v0529로 떨어진 계정이 최고 기록까지 다시 오를 때 한 번만. 보스를 RUSH.sec 안에 잡으면 RUSH.n 위로(보상 없이 이동만). 최전선에 닿으면 S.rc = 0으로 끝
-            if (S.rc !== 0 && this.bossAt != null && st.t - this.bossAt >= 0 && st.t - this.bossAt <= C.RUSH.sec) { const j = Math.min(S.maxClear, stage + C.RUSH.n); if (j > nx) { nx = j; addLog(`<b>빠른 재등반</b> ${stage} → ${nx}`); bigPop('rush', '빠른 재등반', `${stage} → ${nx}`, 1200); } }
+            if (S.rc !== 0 && this.bossAt != null && st.t - this.bossAt >= 0 && st.t - this.bossAt <= C.RUSH.sec) { const j = Math.min(S.maxClear, stage + C.RUSH.n); if (j > nx) { nx = j; dlog('j', stage, nx); addLog(`<b>빠른 재등반</b> ${stage} → ${nx}`); bigPop('rush', '빠른 재등반', `${stage} → ${nx}`, 1200); } }
             this.bossAt = null; S.stage = nx; }
           if (front) S.rc = 0;
           F.setParams(st, this.params()); renderBattleHead();
@@ -165,7 +171,7 @@ const BC = {
         }
         save(); renderTop();
       }
-      else if (e.t === 'bossfail') { addLog(`<span class="lose">보스에게 패배</span>`); { const B = st.boss, pc = B ? B.hp / B.maxHp * 100 : null; bigPop('lose', '전멸', pc == null ? '' : `보스 체력 ${pc < 10 ? pc.toFixed(1) : Math.ceil(pc)}%`, 1800); } if (k === 'stage') this.fallback(); }
+      else if (e.t === 'bossfail') { addLog(`<span class="lose">보스에게 패배</span>`); { const B = st.boss, pc = B ? B.hp / B.maxHp * 100 : null; bigPop('lose', '전멸', pc == null ? '' : `보스 체력 ${pc < 10 ? pc.toFixed(1) : Math.ceil(pc)}%`, 1800); } if (k === 'stage') this.fallback(1); }
       else if (e.t === 'dead') { addLog(`<span class="lose">원정대가 쓰러졌습니다</span> 잠시 후 부활`); if (k === 'stage') this.fallback(); }
       else if (e.t === 'raidend') { if (k === 'dummy') this.dummyEnd(); else this.raidEnd(e.dmg, false); }
       else if (e.t === 'lost') { if (k === 'dungeon') { const d = C.DG[this.ctx.dkind]; feed(`${d.name} Lv.${this.ctx.level} 실패 · 최고 Lv.${S.dg[this.ctx.dkind].lv}`); this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead(); save(); } else if (k === 'tower') { addLog(`<span class="lose">탑 ${this.ctx.floor}층 실패</span> 스테이지로 복귀`); feed(`탑 ${this.ctx.floor}층 실패`); this.ctx = { kind: 'stage' }; this.st = null; this.rebuild(false); if (onBattle()) renderBattleHead(); } else if (k === 'raid') this.raidEnd(st.dmgDealt, false); else if (k === 'dummy') this.dummyEnd(); }
@@ -176,7 +182,7 @@ const BC = {
     if (S._lvup) { S._lvup = 0; this._rb = true; }   // 레벨업 → 능력치 다시 계산
     if (this._rb) { this._rb = false; this.rebuild(true); }
   },
-  fallback() { // 쓰러지면 물러나 파밍, 60초 후 다시 한 단계 위로. 최전선에서는 최고 스테이지로(2026-11-15: 수동 이동 버튼을 없애 자동으로 버틸 수 있는 곳을 찾게 함)
+  fallback(boss) { // 쓰러지면 물러나 파밍, 60초 후 다시 한 단계 위로. 최전선에서는 최고 스테이지로(2026-11-15: 수동 이동 버튼을 없애 자동으로 버틸 수 있는 곳을 찾게 함)
     // 2026-12-06 사용자 '쭉 떨어지게, 너무 오래 걸림'(v0529로 벽이 44,700 → 약 29,700): 이미 깬 곳에서 연속 전멸하면 1·2·4·8…씩 내려가고, 깬 곳(lo)이 있으면 그 사이 가운데로(이분 탐색)
     const fb = this.fb || (this.fb = { lo: null, hi: null, step: 1 }), cur = S.stage;
     let to;
@@ -184,7 +190,7 @@ const BC = {
     else if (fb.lo != null && fb.lo < cur) to = Math.floor((fb.lo + cur) / 2);
     else { to = cur - fb.step; fb.step *= 2; }
     fb.hi = cur; to = Math.max(1, to);
-    if (S.maxClear >= 1 && to >= 1 && to < S.stage) { S.stage = to; this.retryAt = Date.now() + 60000; F.setParams(this.st, this.params()); addLog(`${S.stage}스테이지에서 재정비 (60초 후 재도전)`); renderBattleHead(); }
+    if (S.maxClear >= 1 && to >= 1 && to < S.stage) { dlog('w', cur, to, boss ? 1 : 0, Math.round(this.st.t)); S.stage = to; this.retryAt = Date.now() + 60000; F.setParams(this.st, this.params()); addLog(`${S.stage}스테이지에서 재정비 (60초 후 재도전)`); renderBattleHead(); }
   },
   dummyEnd() {   // 허수아비 기록: 편성·허수아비 속성·총 피해·영웅별 피해(최근 12개)
     const st = this.st, c = this.ctx, D = S.dummy || (S.dummy = { team: '', el: '', log: [] });
@@ -200,7 +206,7 @@ const BC = {
   },
   tickRetry() {
     if (this.ctx.kind === 'stage' && this.retryAt && Date.now() > this.retryAt && S.stage <= S.maxClear && S.stage < C.STAGE_MAX && S.autoBoss !== false) {
-      this.retryAt = 0; S.stage = S.stage + 1; F.setParams(this.st, this.params()); addLog(`${S.stage}스테이지 재도전`); renderBattleHead();
+      this.retryAt = 0; S.stage = S.stage + 1; dlog('r', S.stage); F.setParams(this.st, this.params()); addLog(`${S.stage}스테이지 재도전`); renderBattleHead();
     }
   },
   draw(dt) {

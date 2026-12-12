@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>별무리 원정대 · 저장 보기</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background: #10141c; color: #dfe4ee; margin: 0; padding: 14px; }
+  h1 { font-size: 16px; margin: 0 0 8px; } input, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #3a4558; background: #1a2130; color: inherit; }
+  button { cursor: pointer; } form { display: grid; gap: 8px; max-width: 320px; } pre { white-space: pre-wrap; word-break: break-all; background: #0b0f16; padding: 10px; border-radius: 8px; }
+  .muted { color: #8a94a8; } table { border-collapse: collapse; } td { padding: 1px 10px 1px 0; }
+</style>
+</head>
+<body>
+<!-- 2026-12-12 사용자 '현재 상황을 로그로 실시간으로 볼 수 있는 방법': 로그인한 계정의 클라우드 저장을 읽기만 하는 화면.
+     게임(index.html)을 켜면 그 기기가 저장 주인이 되어 플레이 중인 폰이 밀려나므로, 상태 확인은 이 화면으로 한다. 여기서는 아무것도 쓰지 않는다. -->
+<h1>별무리 원정대 · 저장 보기 <span class="muted">(읽기 전용)</span></h1>
+<div id="st" class="muted">연결 중…</div>
+<form id="f" hidden>
+  <input id="mail" type="email" placeholder="이메일" autocomplete="email">
+  <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button>로그인</button>
+</form>
+<div id="sum"></div>
+<p><button id="re" hidden>새로 읽기</button> <button id="out" hidden>로그아웃</button></p>
+<details><summary>기록 전체</summary><pre id="log"></pre></details>
+<details><summary>저장 원문(JSON)</summary><pre id="raw"></pre></details>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const when = (ms) => { const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.toTimeString().slice(0, 8); };
+const KIND = { w: '전멸', r: '재도전', j: '빠른 재등반', c: '보스 처치', f: '빠른 진격' };
+// 기록 한 줄(ui/battle.js dlog): [초, 종류, …]
+function line(e) { const t = when(e[0] * 1000), k = e[1];
+  if (k === 'c') return `${t} 보스 처치 ${e[2]}${e[4] > 1 ? ' → ' + e[3] + ' (' + e[4] + '번, ~' + when(e[5] * 1000).slice(-8) + ')' : ''}`;
+  if (k === 'w') return `${t} 전멸 ${e[2]} → ${e[3]} (${e[4] ? '보스전' : '일반 몹'}, 입장 ${e[5]}초 뒤)`;
+  if (k === 'r') return `${t} 재도전 → ${e[2]}`;
+  return `${t} ${KIND[k] || k} ${e[2]} → ${e[3]}`; }
+function render(d, who) {
+  const c = [d].concat(Object.keys(d).filter(k => /^s\d+$/.test(k)).map(k => d[k])).filter(x => x && x.json).sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0))[0];
+  if (!c) { $('#st').textContent = '저장이 없습니다'; return; }
+  const s = JSON.parse(c.json), dl = s.dl || [], age = Math.round((Date.now() - c.lastTs) / 1000);
+  window.PEEK = { who, lastTs: c.lastTs, age, diag: d.diag || null, save: s };   // 자동화 도구가 읽는 곳
+  $('#st').textContent = `${who} · 마지막 저장 ${when(c.lastTs)} (${age < 120 ? age + '초' : Math.round(age / 60) + '분'} 전)`;
+  const n = (k) => dl.filter(e => e[1] === k).length, cl = dl.filter(e => e[1] === 'c').reduce((a, e) => a + e[4], 0);
+  $('#sum').innerHTML = `<table><tr><td>현재 스테이지</td><td><b>${s.stage}</b></td></tr><tr><td>최고 기록</td><td>${s.maxClear}</td></tr>
+    <tr><td>편성</td><td>${esc((s.party || []).join(', '))}</td></tr><tr><td>빠른 재등반</td><td>${s.rc === 0 ? '끝남' : '켜짐'}</td></tr>
+    <tr><td>신화 등급업</td><td>${(s.stats || {}).mythTry || 0}번 시도 · ${(s.stats || {}).mythOk == null ? '성공 수 기록 전' : s.stats.mythOk + '번 성공'}</td></tr>
+    <tr><td>기록</td><td>${dl.length ? `${when(dl[0][0] * 1000)}부터 ${dl.length}줄 — 전멸 ${n('w')} · 보스 처치 ${cl} · 재도전 ${n('r')} · 빠른 재등반 ${n('j')}` : '아직 없음(v0555 이후 전투부터 쌓임)'}</td></tr></table>
+    <pre>${esc(dl.slice(-25).map(line).join('\n')) || '—'}</pre>`;
+  $('#log').textContent = dl.map(line).join('\n'); $('#raw').textContent = c.json;
+}
+firebase.initializeApp({ apiKey: 'AIzaSyALhQjy7imgCKHzrcQgVDhHHcHRSUK7p3I', authDomain: 'starband-1bf07.firebaseapp.com', projectId: 'starband-1bf07', appId: '1:628852575503:web:bd77c59e9adf70e3b9c27a' });   // js/ui/fbase.js와 같은 공개 설정값
+const auth = firebase.auth(), fs = firebase.firestore();
+async function load() { const u = auth.currentUser; if (!u) return;
+  try { $('#st').textContent = '읽는 중…'; const sn = await fs.doc('users/' + u.uid).get(); if (!sn.exists) { $('#st').textContent = '이 계정에는 저장이 없습니다'; return; } render(sn.data(), u.email); }
+  catch (e) { $('#st').textContent = '읽기 실패: ' + ((e && e.code) || e); } }
+auth.onAuthStateChanged((u) => { $('#f').hidden = !!u; $('#re').hidden = $('#out').hidden = !u; if (u) load(); else { $('#st').textContent = '게임 계정으로 로그인하면 저장을 읽습니다'; $('#sum').innerHTML = ''; window.PEEK = null; } });
+$('#f').onsubmit = async (ev) => { ev.preventDefault(); try { $('#st').textContent = '로그인 중…'; await auth.signInWithEmailAndPassword($('#mail').value.trim().toLowerCase(), $('#pw').value); } catch (e) { $('#st').textContent = '로그인 실패: ' + ((e && e.code) || e); } };
+$('#re').onclick = load; $('#out').onclick = () => auth.signOut();
+setInterval(() => { if (!document.hidden) load(); }, 60000);   // 게임의 클라우드 저장 주기(60초)와 같게
+</script>
+</body>
+</html>
