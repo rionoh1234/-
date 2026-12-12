@@ -4,20 +4,19 @@
 let heroFE = '', heroFS = 0;   // 정보 탭 영웅 필터: 속성('' = 전체), 등급(0 = 전체). 정렬은 전투력 고정(편성 영웅 우선)
 let heroView = 'hero';
 let featuredHero = 0;
-function heroShowcase(id, owned) {
+function heroShowcase(id) {
   const ch = byId(id), art = illCfg(id), face = art?.face || [50, 20];
   const parts = ch.name.split(' '), name = parts.pop();
   const stats = G.heroStats(S, id);
   const skills = G.unitOf(S, id).skills.map((sk, index) => `<button class="guild-skill" data-skill-index="${index}">
     ${sk.icon ? `<i aria-hidden="true" style="${C.skIcoBg(sk.icon)}"></i>` : '<svg aria-hidden="true"><use href="#i-skill"/></svg>'}
     <span><small>${sk.ult ? '궁극기' : sk.sig ? '고유 스킬' : '일반 스킬'}</small><b>${sk.name}</b></span></button>`).join('');
-  const tabs = owned.map(n => `<button class="guild-thumb" data-feature="${n}" aria-pressed="${id === n}" aria-label="${byId(n).name}">${collectionPortrait(n, true)}<span>${byId(n).name.split(' ').pop()}</span></button>`).join('');
   return `<section class="guild-show ${art ? '' : 'sprite-show'}">
     <img class="guild-paint" src="${art?.src || imgOf(id)}" style="object-position:${face[0]}% ${face[1]}%" alt="${ch.name}">
     ${art ? '<button class="guild-expand" type="button">⛶ 전체 원화</button>' : ''}
     <div class="guild-caption">${stars(ch.star)}<span>${parts.join(' ')}</span><h2>${name}</h2>
       <p>${elemDot(ch.elem)} ${C.ELEM_NAME[ch.elem]} · ${C.ROLE_KR[ch.role]}　Lv.${G.heroLv(S,id)}</p>
-    </div><div class="guild-strip" aria-label="보유 영웅 선택">${tabs}</div>
+    </div>
   </section>
   <div class="guild-power"><span>전투력 <strong>${fmt(G.heroPower(S,id))}</strong></span><span>${S.party[0] === id ? '대표 영웅' : S.party.includes(id) ? '출전 중' : '대기 중'}</span></div>
   <div class="guild-actions"><button class="btn p" data-growth>능력 · 성장</button>${G.exOk(id) ? '<button class="btn" data-personal>전용장비</button>' : ''}<button class="btn" data-formation>편성</button></div>
@@ -33,21 +32,18 @@ function renderHeroes(m) {
   const shown = owned.filter(id => (!heroFE || byId(id).elem === heroFE) && (!heroFS || byId(id).star === heroFS));
   const n3 = owned.filter(id => byId(id).star === 3).length;
   const nLB = owned.filter(id => G.canLB(S, id)).length;
-  if (!S.heroes[featuredHero]) featuredHero = ap[0] || owned[0];
-  m.innerHTML = `${viewSeg('hero', ['hero', '영웅'], ['equip', '장비'], 'hv')}${featuredHero ? heroShowcase(featuredHero, owned) : ''}
+  featuredHero = ap[0] || owned[0];   // 2026-12-13 사용자 '큰 캐릭터 밑에 있는 부분(영웅 썸네일 줄) 그냥 삭제' → 고를 줄이 없으므로 큰 그림은 늘 대표 영웅
+  m.innerHTML = `${viewSeg('hero', ['hero', '영웅'], ['equip', '장비'], 'hv')}
     <div class="pcard"><div class="ph"><div>출전 중 <b>${ap.length}</b> / ${slots}</div></div>
     <div class="party">${[0, 1, 2, 3, 4].map(i => { if (i >= slots) return `<div class="slot locked">잠김<br>${C.SLOT_UNLOCK[i]}스테이지</div>`; const id = S.party[i]; return id && S.heroes[id] ? `<div class="slot filled ${i === 0 ? 'main' : ''} ${G.canLB(S, id) ? 'lbready' : ''}" data-slot="${i}"><span class="tag">${i + 1}</span><img src="${imgOf(id)}" alt="${byId(id).name}"><em class="snm">${byId(id).name.split(' ').pop()}</em><em class="sinf num">${slotInfo(id)}</em></div>` : `<div class="slot" data-slot="${i}"><span class="tag">${i + 1}</span>빈 자리</div>`; }).join('')}</div><div id="presets"></div></div>
+    ${featuredHero ? heroShowcase(featuredHero) : ''}
     <h3 style="margin:12px 0 6px">보유 영웅 <span class="muted num">${shown.length}</span></h3>
     <div class="hfilt"><button class="fchip ${!heroFE ? 'on' : ''}" data-fe="">전체</button>${C.ELEMS.map(e => `<button class="fchip ${heroFE === e ? 'on' : ''}" data-fe="${e}">${elemDot(e)}${C.ELEM_NAME[e]}</button>`).join('')}</div>
     <div class="hfilt"><button class="fchip ${!heroFS ? 'on' : ''}" data-fs="0">전체</button>${[3, 2, 1].map(n => `<button class="fchip ${heroFS === n ? 'on' : ''}" data-fs="${n}">★${n}</button>`).join('')}</div>
     <div class="hgrid">${shown.map(id => heroCard(id)).join('')}</div>`;
   bindViewSeg(m, 'hv', v => heroView = v);
   renderPresets();
-  const strip = m.querySelector('.guild-strip');
-  if (strip) {
-    const current = strip.querySelector('[aria-pressed=true]');
-    if (current) strip.scrollLeft = current.offsetLeft - strip.clientWidth / 2 + current.offsetWidth / 2;
-    for (const button of strip.children) button.onclick = () => { featuredHero = Number(button.dataset.feature); renderHeroes(m); };
+  if (m.querySelector('.guild-show')) {
     const expand = m.querySelector('.guild-expand');
     if (expand) expand.onclick = () => openViewer(illOf(featuredHero));
     const showDetail = selector => { openHero(featuredHero); $('#modal-box').querySelector(selector)?.scrollIntoView({block:'start'}); };

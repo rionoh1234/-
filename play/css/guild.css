@@ -5,11 +5,8 @@
 .guild-show::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#10151efc,transparent 50%),linear-gradient(90deg,#0d122323,transparent 58%);pointer-events:none}
 .guild-show.sprite-show{background:url('../img/ui/guild.png') center/cover;image-rendering:pixelated}
 .sprite-show .guild-paint{object-fit:contain;width:70%;height:68%;left:15%;top:4%;image-rendering:pixelated}
-.guild-caption{position:absolute;bottom:82px;left:14px;right:10px;text-shadow:0 2px 4px #08101b,0 0 9px #151827}
+.guild-caption{position:absolute;bottom:14px;left:14px;right:10px;text-shadow:0 2px 4px #08101b,0 0 9px #151827}
 .guild-caption span:not(.elem){display:block}.guild-caption .stars{color:#ffda7e;letter-spacing:.17em;margin-bottom:5px}.guild-caption h2{color:#fff9ee;font-size:clamp(36px,10cqw,50px);letter-spacing:-.055em;margin:0;text-align:left}.guild-caption p{margin:4px 0;font-size:13px;font-weight:650}
-.guild-strip{position:absolute;inset:auto 0 0;display:flex;overflow-x:auto;gap:5px;padding:4px 8px 8px;scrollbar-width:thin;scrollbar-color:#bda67a transparent}
-.guild-thumb{position:relative;flex:0 0 calc((100% - 26px)/5.3);max-width:76px;height:62px;min-width:0;border:1px solid #877c67;background:#212c32;border-radius:5px;padding:0;overflow:hidden}
-.guild-thumb img{width:100%;height:100%;object-fit:contain}.guild-thumb img.collection-art{object-fit:cover}.guild-thumb span{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#111724ea);padding:7px 2px 2px;color:white;font-size:10px;font-weight:750}.guild-thumb[aria-pressed=true]{border:2px solid #ffda7e}
 .guild-expand{position:absolute;top:10px;right:10px;min-height:36px;padding:4px 10px;border:1px solid #d3bd8b;background:#151923d6;color:#ffefd3;border-radius:4px;font-weight:700}
 .guild-power,.guild-actions{display:flex;align-items:center;gap:4px}.guild-power{justify-content:space-between;margin:8px 2px;font-size:12px;color:#e1d4b9}.guild-power strong{color:#f8e0a9;font-size:16px}.guild-actions{margin-bottom:12px}.guild-actions button{flex:1;min-width:0;padding-inline:2px;font-size:12px}
 #tabs{background:linear-gradient(#423526,#272524);border-top:2px solid #a88a59}
@@ -61,6 +58,8 @@
 #pstrip .ps :is(.dm,.sks,.bf,.hero-hp){display:none}   /* 2026-12-13 사용자 '버프랑 HP 숫자도 상세 누르기 전엔 숨김' — 평소에는 초상화 + 체력 막대만 */
 #main:has(.guild-show,.altar)>.viewseg{position:absolute;top:12px;left:12px;z-index:4;background:none;border:0;gap:5px;width:auto;padding:0}
 #main:has(.guild-show,.altar) .viewseg button{min-width:64px;padding:4px 10px;font-size:13px;flex:auto}
+#main[data-screen=heroes]>.viewseg{position:static;display:flex;justify-content:flex-end;margin:8px 0;background:none;border:0;gap:5px;padding:0;width:auto}#main[data-screen=heroes]>.viewseg button{flex:none;min-width:64px;padding:4px 10px;font-size:13px}#main[data-screen=heroes]:has(.guild-show)>.viewseg{margin-inline:9px}   /* 2026-12-13 사용자 '영웅·장비 버튼 오른쪽 정렬, 출전 중을 그 바로 밑으로': 큰 그림 위에 겹치지 않고 맨 위 한 줄 */
+#main:has(.guild-show) .pcard{margin-bottom:10px}
 #main:has(.guild-show,.altar) .viewseg button.on,.altar #fuse-go,.guild-actions .btn.p[data-growth]{background:linear-gradient(#ffef95,#ffb627 53%,#ef8a1a);color:#361a0c;text-shadow:0 1px #ffec97;box-shadow:0 0 0 2px #522516,inset 0 0 0 2px #ffdc79,0 4px #6e3417}
 #main .altar{background:url(../img/ui/altar.webp) center/100% 100%;min-height:570px}
 .altar header{top:10px;left:auto}
@@ -87,9 +86,6 @@
 .altar #fuse-go:disabled{filter:saturate(.45)}
 .guild-show{height:78%;min-height:405px;border:none;border-radius:0}
 .guild-expand{top:12px;right:12px}
-.guild-caption{bottom:92px}
-.guild-strip{padding:6px 12px 12px;gap:7px}
-.guild-thumb{border:2px solid #b28348;box-shadow:0 0 0 2px #271616;height:70px}
 .guild-power,.guild-actions,.guild-skills{margin-inline:12px;gap:9px}
 .guild-actions .btn{font-size:14px}
 #main:has(.guild-show){background:#251919}
