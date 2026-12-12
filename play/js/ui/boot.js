@@ -107,7 +107,6 @@ function openGuildPreview() {
   S.maxClear = 1049;
   S.stage = 1050;
   S.gold = 850000;
-  S.crystal = 12000;
   S.xpot = 8000;
   S.xstone = 5000;
   S.estone = 5000;
@@ -124,10 +123,31 @@ function openGuildPreview() {
     for (let n = 0; n < 3; n++) G.addHero(S, ch.id);
   }
   S.seal = 10;
-  G.giveUsh(S, {u_fire: 100});
+
   S.party = showcase.slice(0, 5);
-  G.eqPull(S, 10);
+  for (const part of C.EQ_PARTS) {
+    for (const grade of [4, 3, 3, 3, 3, 3, 4, 4, 4]) {
+      G.eqAdd(S, G.eqMake(S, grade, Math.random, part));
+    }
+  }
+  for (const ch of CHARS.filter(c => c.star === 2 && c.elem === 'fire').slice(0, 4)) G.addHero(S, ch.id);
+  for (const elem of C.ELEMS) S.ush[elem] = 5000;
+  // 체험용으로 같은 장비를 준비해 신화 등급업과 돌파를 각각 바로 시도할 수 있게 한다.
+  const legend = EQ_UNIQUES.find(item => item.g === 4 && item.myth);
+  if (legend) {
+    S.crystal = 2 * C.MYTH_COST;
+    for (let group = 0; group < 3; group++) {
+      const base = G.eqMakeU(S, legend.id, Math.random);
+      G.eqAdd(S, base);
+      for (let n = 1; n < C.MYTH_NEED; n++) G.eqAdd(S, G.eqMakeU(S, legend.id, Math.random));
+      if (group < 2) G.mythUp(S, base, () => 0);
+    }
+    S.stats.mythTry = 0;
+  }
+  S.crystal = 100000;
+  S.sshard = 5000;
   G.refill(S, Date.now());
+  for (const key of C.DG_KINDS) S.dg[key].lv = 1;
   featuredHero = 115;
   setTab('battle');
   window.addEventListener('resize', () => { if (onBattle()) BC.resize(); });

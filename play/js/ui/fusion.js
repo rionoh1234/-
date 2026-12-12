@@ -44,7 +44,7 @@ function renderEqFusion(m) {
   const per = C.EQ_PARTS.map(p => G.eqFuseMats(S, p).length);
   const legs = (window.EQ_UNIQUES || []).filter(u => u.g === 4 && u.p === P); const own = legs.filter(u => G.ensureEq(S).dex[u.id]).length;
   const slot = (i) => { const it = G.eqItem(S, fuse.esel[i]); return it ? `<div class="fslot filled eqf" data-eqid="${it.id}">${eqIco(it, 'fico') || `<svg class="fpi"><use href="#i-${it.p}"/></svg>`}<span class="n">${i + 1}</span></div>` : `<div class="fslot"><span class="n">${i + 1}</span><span class="eqg3">유니크</span></div>`; };
-  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}${hallHeading('forge', '장비 조합')}${emodeSeg()}
+  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}<div class="smith-scene"></div>${emodeSeg()}
     <div class="hfilt" style="margin-bottom:10px">${C.EQ_PARTS.map((p, i) => `<button class="fchip ${P === p ? 'on' : ''}" data-epart="${p}">${C.EQ_PART[p].kr} <span class="tiny num">${per[i]}</span></button>`).join('')}</div>
     <div class="fcard">
       <div class="fslots">${Array.from({ length: N }, (_, i) => slot(i)).join('')}<svg class="farrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -75,7 +75,7 @@ function renderMythFusion(m) {
   const ok = base && mats.length >= N - 1 && S.crystal >= C.MYTH_COST;
   const icoOf = (it) => eqIco(it, 'fico') || `<svg class="fpi"><use href="#i-${it.p}"/></svg>`;
   const slots = [base].concat(Array.from({ length: N - 1 }, (_, i) => mats[i])).map((it, i) => it ? `<div class="fslot filled eqf leg">${icoOf(it)}<span class="n">${i + 1}</span></div>` : `<div class="fslot"><span class="n">${i + 1}</span><span class="eqg4">레전드</span></div>`).join('');
-  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}${hallHeading('forge', '장비 조합')}${emodeSeg()}
+  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}<div class="smith-scene"></div>${emodeSeg()}
     <div class="fcard">
       <div class="fslots">${slots}<svg class="farrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         <div class="fout eqmyth"><span class="q">?</span><span class="eqg5" style="font-size:11px;font-weight:800">신화</span></div></div>
@@ -110,7 +110,7 @@ function renderMythLb(m) {
   const ok = base && mat && !mx && S.crystal >= C.MYTH_LB.cost;
   const icoOf = (it) => eqIco(it, 'fico') || `<svg class="fpi"><use href="#i-${it.p}"/></svg>`;
   const slot = (it, i) => it ? `<div class="fslot filled eqf myth">${icoOf(it)}<span class="n">${i + 1}</span>${it.lb ? `<span class="mlb num">+${it.lb}</span>` : ''}</div>` : `<div class="fslot"><span class="n">${i + 1}</span><span class="eqg5">신화</span></div>`;
-  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}${hallHeading('forge', '장비 조합')}${emodeSeg()}
+  m.innerHTML = `${viewSeg('equip', ['hero', '영웅 조합'], ['equip', '장비 조합'], 'fv')}<div class="smith-scene"></div>${emodeSeg()}
     <div class="fcard">
       <div class="fslots">${slot(base, 0)}${slot(mat, 1)}<svg class="farrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         <div class="fout eqmyth"><span class="q num">${mx ? 'MAX' : '+' + (lb + 1)}</span><span class="eqg5" style="font-size:11px;font-weight:800">${mx ? '' : '+' + Math.round(C.MYTH_LB.step * 100) + '%'}</span></div></div>

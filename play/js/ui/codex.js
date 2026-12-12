@@ -29,12 +29,15 @@ function renderCodex(m) {
     return;
   }
   const list = CHARS.filter(c => (!codexF.star || c.star === codexF.star) && (!codexF.elem || c.elem === codexF.elem));
+  const portraits = list.filter(c => S.heroes[c.id] && illOf(c.id));
   m.innerHTML = head + `
+    ${portraits.length ? `<div class="d-album">${portraits.map(c => `<button data-album="${c.id}">${collectionPortrait(c.id, true)}<b>${c.name.split(' ').pop()}</b></button>`).join('')}</div>` : ''}
     <div class="card"><div class="kv"><span>★1 ${n[1]}/${CHARS.filter(c => c.star === 1).length} · ★2 ${n[2]}/${CHARS.filter(c => c.star === 2).length} · ★3 ${n[3]}/${CHARS.filter(c => c.star === 3).length}</span><span class="num" style="color:var(--gold)">전 능력치 +${(bonus * 100).toFixed(1)}%</span></div></div>
     <div class="chips"><button class="chip ${!codexF.star ? 'on' : ''}" data-star="0">전체</button>${[1, 2, 3].map(s => `<button class="chip ${codexF.star === s ? 'on' : ''}" data-star="${s}">${starStr(s)}</button>`).join('')}</div>
     <div class="chips"><button class="chip ${!codexF.elem ? 'on' : ''}" data-elem="">전체</button>${C.ELEMS.map(e => `<button class="chip ${codexF.elem === e ? 'on' : ''}" data-elem="${e}">${C.ELEM_NAME[e]}</button>`).join('')}</div>
     <div class="hgrid">${list.map(c => codexCard(c)).join('')}</div>`;
   m.querySelectorAll('.chip[data-view]').forEach(b => b.onclick = () => { codexF.view = b.dataset.view; render(); });
+  for (const button of m.querySelectorAll('[data-album]')) button.onclick = () => openHero(Number(button.dataset.album));
   m.querySelectorAll('.chip[data-star]').forEach(b => b.onclick = () => { codexF.star = +b.dataset.star; render(); });
   m.querySelectorAll('.chip[data-elem]').forEach(b => b.onclick = () => { codexF.elem = b.dataset.elem; render(); });
   m.querySelectorAll('.hcard').forEach(c => c.onclick = () => { const id = +c.dataset.id; if (S.heroes[id]) openHero(id); else openCodexInfo(id); });
