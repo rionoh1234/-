@@ -1,10 +1,5 @@
 /* Portrait gallery shares the real inventory, growth and formation controls. */
-#main:has(.guild-show){background:linear-gradient(160deg,#26342e,#131e20 40%,#1d2223);padding-top:4px}
-.guild-show{position:relative;isolation:isolate;overflow:hidden;height:clamp(300px,53dvh,640px);border:1px solid #a39172;border-radius:9px;background:#151d26;color:#fff8ea}
-.guild-paint{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.guild-show::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#10151efc,transparent 50%),linear-gradient(90deg,#0d122323,transparent 58%);pointer-events:none}
-.guild-show.sprite-show{background:url('../img/ui/guild.png') center/cover;image-rendering:pixelated}
-.sprite-show .guild-paint{object-fit:contain;width:70%;height:68%;left:15%;top:4%;image-rendering:pixelated}
+#main:has(.guild-five){background:linear-gradient(160deg,#26342e,#131e20 40%,#1d2223);padding-top:4px}
 .guild-caption{position:absolute;bottom:14px;left:14px;right:10px;text-shadow:0 2px 4px #08101b,0 0 9px #151827}
 .guild-caption span:not(.elem){display:block}.guild-caption .stars{color:#ffda7e;letter-spacing:.17em;margin-bottom:5px}.guild-caption h2{color:#fff9ee;font-size:clamp(36px,10cqw,50px);letter-spacing:-.055em;margin:0;text-align:left}.guild-caption p{margin:4px 0;font-size:13px;font-weight:650}
 .guild-expand{position:absolute;top:10px;right:10px;min-height:36px;padding:4px 10px;border:1px solid #d3bd8b;background:#151923d6;color:#ffefd3;border-radius:4px;font-weight:700}
@@ -24,7 +19,7 @@
 .hall-heading.hall-temple{min-height:clamp(155px,46cqw,240px);image-rendering:pixelated}
 
 /* D — one scene per pane, with controls over the terrain. */
-#mid :is(#bpane,#main):has(.expedition,.altar,.guild-show){padding:0;position:relative}
+#mid :is(#bpane,#main):has(.expedition,.altar,.guild-five){padding:0;position:relative}
 #top,#tabs{background:linear-gradient(#473123,#211616);border-color:#d79746}
 #top :is(.res,button),#tabs button.on{background:#291d1c;border-color:#886036;color:#ffdf9b}
 .expedition,.altar{position:relative;height:100%;min-height:520px;isolation:isolate;image-rendering:pixelated;background:#19252e;overflow:hidden}
@@ -36,7 +31,7 @@
 #bhead .nav{margin-left:auto}   /* 2026-12-13 사용자 '속성 표시를 스테이지 버튼 옆쪽에': 꼬리표(속성·관문·기믹)를 가운데에 띄우지 않고 제목 버튼 바로 오른쪽에 붙임 */
 #bhead #bchips .elchip{background:#27191aeb;color:#fff2cf;border-width:2px}   /* 밝은 배경(침수된 신전 등)에서 글자가 묻히던 것 */
 #bhead #bchips.one .elchip{height:28px;font-size:13px;padding:2px 11px 2px 8px}#bhead #bchips.one .elchip .elem{width:11px;height:11px}
-#bhead #bstage,#bhead #b-speed,#bhead #b-auto,.altar h2,.altar .btn,.guild-expand,.guild-actions button,#main:has(.guild-show,.altar) .viewseg button{
+#bhead #bstage,#bhead #b-speed,#bhead #b-auto,.altar h2,.altar .btn,.guild-expand,.guild-actions button,#main:has(.guild-five,.altar) .viewseg button{
  background:linear-gradient(#57392c,#28191b 58%,#402621);border:2px solid #ffc869;box-shadow:0 0 0 2px #492616,inset 0 0 0 2px #875033,0 4px #361b11;color:#fff2cf;border-radius:8px;text-shadow:0 2px #180c09;font-weight:850}
 #bhead #bstage{flex:none;padding:5px 18px;text-align:center;font-size:20px;border-radius:18px}
 #bhead #bstage small{color:#ffe1a2;margin:0;font-size:10px}
@@ -56,11 +51,11 @@
 #pstrip .ps .hpb{height:7px;background:#341714}
 #pstrip .ps .hpb i:not(.lo,.mid){background:linear-gradient(#c3ff73,#47c50e)}
 #pstrip .ps :is(.dm,.sks,.bf,.hero-hp){display:none}   /* 2026-12-13 사용자 '버프랑 HP 숫자도 상세 누르기 전엔 숨김' — 평소에는 초상화 + 체력 막대만 */
-#main:has(.guild-show,.altar)>.viewseg{position:absolute;top:12px;left:12px;z-index:4;background:none;border:0;gap:5px;width:auto;padding:0}
-#main:has(.guild-show,.altar) .viewseg button{min-width:64px;padding:4px 10px;font-size:13px;flex:auto}
-#main[data-screen=heroes]>.viewseg{position:static;display:flex;justify-content:flex-end;margin:8px 0;background:none;border:0;gap:5px;padding:0;width:auto}#main[data-screen=heroes]>.viewseg button{flex:none;min-width:64px;padding:4px 10px;font-size:13px}#main[data-screen=heroes]:has(.guild-show)>.viewseg{margin-inline:9px}   /* 2026-12-13 사용자 '영웅·장비 버튼 오른쪽 정렬, 출전 중을 그 바로 밑으로': 큰 그림 위에 겹치지 않고 맨 위 한 줄 */
-#main:has(.guild-show) .pcard{margin-bottom:10px}
-#main:has(.guild-show,.altar) .viewseg button.on,.altar #fuse-go,.guild-actions .btn.p[data-growth]{background:linear-gradient(#ffef95,#ffb627 53%,#ef8a1a);color:#361a0c;text-shadow:0 1px #ffec97;box-shadow:0 0 0 2px #522516,inset 0 0 0 2px #ffdc79,0 4px #6e3417}
+#main:has(.guild-five,.altar)>.viewseg{position:absolute;top:12px;left:12px;z-index:4;background:none;border:0;gap:5px;width:auto;padding:0}
+#main:has(.guild-five,.altar) .viewseg button{min-width:64px;padding:4px 10px;font-size:13px;flex:auto}
+#main[data-screen=heroes]>.viewseg{position:static;display:flex;justify-content:flex-end;margin:8px 0;background:none;border:0;gap:5px;padding:0;width:auto}#main[data-screen=heroes]>.viewseg button{flex:none;min-width:64px;padding:4px 10px;font-size:13px}#main[data-screen=heroes]:has(.guild-five)>.viewseg{margin-inline:9px}   /* 2026-12-13 사용자 '영웅·장비 버튼 오른쪽 정렬, 출전 중을 그 바로 밑으로': 큰 그림 위에 겹치지 않고 맨 위 한 줄 */
+#main:has(.guild-five) .pcard{margin-bottom:10px}
+#main:has(.guild-five,.altar) .viewseg button.on,.altar #fuse-go,.guild-actions .btn.p[data-growth]{background:linear-gradient(#ffef95,#ffb627 53%,#ef8a1a);color:#361a0c;text-shadow:0 1px #ffec97;box-shadow:0 0 0 2px #522516,inset 0 0 0 2px #ffdc79,0 4px #6e3417}
 #main .altar{background:url(../img/ui/altar.webp) center/100% 100%;min-height:570px}
 .altar header{top:10px;left:auto}
 .altar header h2{display:none}
@@ -84,11 +79,10 @@
 .altar .ritual>.row{bottom:3%;gap:14px!important;left:6%;right:6%}
 .altar #fuse-go{font-size:20px;opacity:1}
 .altar #fuse-go:disabled{filter:saturate(.45)}
-.guild-show{height:78%;min-height:405px;border:none;border-radius:0}
 .guild-expand{top:12px;right:12px}
 .guild-power,.guild-actions,.guild-skills{margin-inline:12px;gap:9px}
 .guild-actions .btn{font-size:14px}
-#main:has(.guild-show){background:#251919}
+#main:has(.guild-five){background:#251919}
 .landscape{position:absolute;inset:0;width:100%;height:100%;filter:brightness(.65)}
 .ruins .landscape{display:none}
 .expedition:not(.ruins) #fieldwrap{mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent)}
@@ -107,3 +101,13 @@ body:has(.altar) .powpop b{font-size:16px}
 .pullres{position:sticky;bottom:-24px;z-index:6;margin-top:10px;max-height:40dvh;overflow-y:auto;background:#24151a;border-radius:9px}.pullres:empty{display:none}#gres{max-height:46dvh}
 .pullres .gacha-res{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #main[data-screen=gacha]>.row>.tiny{color:#fff2cf;text-shadow:0 1px 2px #000}
+/* 정보 탭 출전 영웅 일러스트 5장(2026-12-13): 고른 한 장만 넓게 펴짐. 고르지 않으면 다섯 장이 같은 폭 */
+.guild-five{display:flex;gap:3px;height:60%;min-height:300px;margin:0 9px 10px}
+.g5{position:relative;isolation:isolate;overflow:hidden;flex:1;min-width:0;padding:0;border:1px solid #a39172;border-radius:7px;background:#151d26;color:#fff8ea;font:inherit;text-align:left}
+.g5>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.g5::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#10151efc,transparent 46%);pointer-events:none}
+.g5.spr{background:url('../img/ui/guild.png') center/cover}.g5.spr>img{object-fit:contain;height:auto;inset:auto 4% 24% 4%;width:92%;image-rendering:pixelated}
+.g5.on{flex:5;border-color:#ffd27a}.g5.on.spr>img{width:60%;inset:auto 20% 34% 20%}
+.g5n{position:absolute;left:2px;right:2px;bottom:6px;text-align:center;font-size:11px;font-weight:700;line-height:1.3;text-shadow:0 1px 3px #08101b,0 0 6px #08101b;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.g5n small{display:block;color:#ffe3a0;font-size:10px;overflow:hidden;text-overflow:ellipsis}.g5.lbready{border-color:var(--gold3)}
+.g5:is(.empty,.locked){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:11px;color:#c8bca7;border-style:dashed}.g5.empty b{font-size:24px;color:#ffe3a0}.g5.locked{opacity:.6}

@@ -4,22 +4,28 @@
 let heroFE = '', heroFS = 0;   // 정보 탭 영웅 필터: 속성('' = 전체), 등급(0 = 전체). 정렬은 전투력 고정(편성 영웅 우선)
 let heroView = 'hero';
 let featuredHero = 0;
+// 출전 영웅 5명의 일러스트 줄(2026-12-13 사용자 '출전 5칸 대신 다섯 캐릭터 일러스트를 크게, 하나 누르면 더 크게 — 지금은 탱커만 크게 나와 별로'): 고른 영웅(featuredHero)만 넓게 펴고 아래에 능력 줄을 붙임. 0 = 고른 영웅 없음(다섯 장 같은 폭)
+function heroFive(slots) {
+  return `<div class="guild-five ${featuredHero ? 'picked' : ''}">${[0, 1, 2, 3, 4].map(i => {
+    if (i >= slots) return `<div class="g5 locked">잠김<br>${C.SLOT_UNLOCK[i]}스테이지</div>`;
+    const id = S.party[i]; if (!id || !S.heroes[id]) return `<button class="g5 empty" type="button" data-slot="${i}"><b>+</b>빈 자리</button>`;
+    const ch = byId(id), art = illCfg(id), face = art?.face || [50, 20], parts = ch.name.split(' '), name = parts.pop();
+    const img = `<img src="${art?.src || imgOf(id)}" style="object-position:${face[0]}% ${face[1]}%" alt="${ch.name}">`;
+    if (id !== featuredHero) return `<button class="g5 ${art ? '' : 'spr'} ${G.canLB(S, id) ? 'lbready' : ''}" type="button" data-five="${id}">${img}<span class="g5n">${name}<small class="num">${slotInfo(id)}</small></span></button>`;
+    return `<section class="g5 on ${art ? '' : 'spr'}" data-five="${id}">${img}
+      ${art ? '<button class="guild-expand" type="button">⛶ 전체 원화</button>' : ''}
+      <div class="guild-caption">${stars(ch.star)}<span>${parts.join(' ')}</span><h2>${name}</h2>
+        <p>${elemDot(ch.elem)} ${C.ELEM_NAME[ch.elem]} · ${C.ROLE_KR[ch.role]}　Lv.${G.heroLv(S,id)}</p>
+      </div></section>`;
+  }).join('')}</div>`;
+}
 function heroShowcase(id) {
-  const ch = byId(id), art = illCfg(id), face = art?.face || [50, 20];
-  const parts = ch.name.split(' '), name = parts.pop();
   const stats = G.heroStats(S, id);
   const skills = G.unitOf(S, id).skills.map((sk, index) => `<button class="guild-skill" data-skill-index="${index}">
     ${sk.icon ? `<i aria-hidden="true" style="${C.skIcoBg(sk.icon)}"></i>` : '<svg aria-hidden="true"><use href="#i-skill"/></svg>'}
     <span><small>${sk.ult ? '궁극기' : sk.sig ? '고유 스킬' : '일반 스킬'}</small><b>${sk.name}</b></span></button>`).join('');
-  return `<section class="guild-show ${art ? '' : 'sprite-show'}">
-    <img class="guild-paint" src="${art?.src || imgOf(id)}" style="object-position:${face[0]}% ${face[1]}%" alt="${ch.name}">
-    ${art ? '<button class="guild-expand" type="button">⛶ 전체 원화</button>' : ''}
-    <div class="guild-caption">${stars(ch.star)}<span>${parts.join(' ')}</span><h2>${name}</h2>
-      <p>${elemDot(ch.elem)} ${C.ELEM_NAME[ch.elem]} · ${C.ROLE_KR[ch.role]}　Lv.${G.heroLv(S,id)}</p>
-    </div>
-  </section>
-  <div class="guild-power"><span>전투력 <strong>${fmt(G.heroPower(S,id))}</strong></span><span>${S.party[0] === id ? '대표 영웅' : S.party.includes(id) ? '출전 중' : '대기 중'}</span></div>
-  <div class="guild-actions"><button class="btn p" data-growth>능력 · 성장</button>${G.exOk(id) ? '<button class="btn" data-personal>전용장비</button>' : ''}<button class="btn" data-formation>편성</button></div>
+  return `<div class="guild-power"><span>전투력 <strong>${fmt(G.heroPower(S,id))}</strong></span><span>${S.party[0] === id ? '대표 영웅' : '출전 중'}</span></div>
+  <div class="guild-actions"><button class="btn p" data-growth>능력 · 성장</button>${G.exOk(id) ? '<button class="btn" data-personal>전용장비</button>' : ''}<button class="btn" data-formation>교체</button></div>
   <dl class="guild-stats">${[['공격력', stats.atk], ['체력', stats.hp], ['방어력', stats.def]].map(([label, value]) => `<div><dt>${label}</dt><dd>${fmt(value)}</dd></div>`).join('')}</dl>
   <div class="guild-skills">${skills}</div>`;
 }
@@ -32,10 +38,10 @@ function renderHeroes(m) {
   const shown = owned.filter(id => (!heroFE || byId(id).elem === heroFE) && (!heroFS || byId(id).star === heroFS));
   const n3 = owned.filter(id => byId(id).star === 3).length;
   const nLB = owned.filter(id => G.canLB(S, id)).length;
-  featuredHero = ap[0] || owned[0];   // 2026-12-13 사용자 '큰 캐릭터 밑에 있는 부분(영웅 썸네일 줄) 그냥 삭제' → 고를 줄이 없으므로 큰 그림은 늘 대표 영웅
+  if (!S.party.slice(0, slots).includes(featuredHero) || !S.heroes[featuredHero]) featuredHero = 0;
   m.innerHTML = `${viewSeg('hero', ['hero', '영웅'], ['equip', '장비'], 'hv')}
-    <div class="pcard"><div class="ph"><div>출전 중 <b>${ap.length}</b> / ${slots}</div></div>
-    <div class="party">${[0, 1, 2, 3, 4].map(i => { if (i >= slots) return `<div class="slot locked">잠김<br>${C.SLOT_UNLOCK[i]}스테이지</div>`; const id = S.party[i]; return id && S.heroes[id] ? `<div class="slot filled ${i === 0 ? 'main' : ''} ${G.canLB(S, id) ? 'lbready' : ''}" data-slot="${i}"><span class="tag">${i + 1}</span><img src="${imgOf(id)}" alt="${byId(id).name}"><em class="snm">${byId(id).name.split(' ').pop()}</em><em class="sinf num">${slotInfo(id)}</em></div>` : `<div class="slot" data-slot="${i}"><span class="tag">${i + 1}</span>빈 자리</div>`; }).join('')}</div><div id="presets"></div></div>
+    <div class="pcard"><div class="ph"><div>출전 중 <b>${ap.length}</b> / ${slots}</div></div><div id="presets"></div></div>
+    ${heroFive(slots)}
     ${featuredHero ? heroShowcase(featuredHero) : ''}
     <h3 style="margin:12px 0 6px">보유 영웅 <span class="muted num">${shown.length}</span></h3>
     <div class="hfilt"><button class="fchip ${!heroFE ? 'on' : ''}" data-fe="">전체</button>${C.ELEMS.map(e => `<button class="fchip ${heroFE === e ? 'on' : ''}" data-fe="${e}">${elemDot(e)}${C.ELEM_NAME[e]}</button>`).join('')}</div>
@@ -43,20 +49,21 @@ function renderHeroes(m) {
     <div class="hgrid">${shown.map(id => heroCard(id)).join('')}</div>`;
   bindViewSeg(m, 'hv', v => heroView = v);
   renderPresets();
-  if (m.querySelector('.guild-show')) {
+  m.querySelectorAll('.guild-five [data-five]').forEach(x => x.onclick = () => { const id = +x.dataset.five; featuredHero = featuredHero === id ? 0 : id; render(); });
+  m.querySelectorAll('.guild-five [data-slot]').forEach(x => x.onclick = () => openSlotPicker(+x.dataset.slot));
+  if (featuredHero) {
     const expand = m.querySelector('.guild-expand');
-    if (expand) expand.onclick = () => openViewer(illOf(featuredHero));
+    if (expand) expand.onclick = (e) => { e.stopPropagation(); openViewer(illOf(featuredHero)); };
     const showDetail = selector => { openHero(featuredHero); $('#modal-box').querySelector(selector)?.scrollIntoView({block:'start'}); };
     m.querySelector('[data-growth]').onclick = () => showDetail('.lvrow');
     for (const btn of m.querySelectorAll('[data-skill-index]')) btn.onclick = () => showDetail(`.skrow .skill:nth-child(${Number(btn.dataset.skillIndex) + 1})`);
     const personal = m.querySelector('[data-personal]');
     if (personal) personal.onclick = () => openExList(featuredHero);
-    m.querySelector('[data-formation]').onclick = () => m.querySelector('.pcard').scrollIntoView({block:'start'});
+    m.querySelector('[data-formation]').onclick = () => openSlotPicker(S.party.indexOf(featuredHero));
   }
   m.querySelectorAll('.fchip[data-fe]').forEach(b => b.onclick = () => { heroFE = b.dataset.fe; render(); });
   m.querySelectorAll('.fchip[data-fs]').forEach(b => b.onclick = () => { heroFS = +b.dataset.fs; render(); });
   m.querySelectorAll('.hgrid .hcard').forEach(c => c.onclick = () => openHero(+c.dataset.id));
-  m.querySelectorAll('.party .slot:not(.locked)').forEach(sl => sl.onclick = () => openSlotPicker(+sl.dataset.slot));
 }
 function partyChanged() { save(); if (BC.st) BC.rebuild(true); }
 function openSlotPicker(slot) {

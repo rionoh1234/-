@@ -86,8 +86,8 @@
 #main .fcard .fout{box-shadow:0 0 15px #fe9c2f88}
 #main .eqslots .sh{border-color:#87512a}
 #main .eqslot .eqcard{background:#24131799;border:0;box-shadow:none}
-#main:has(.guild-show) .guild-skills{padding-bottom:6px}
-#main:has(.guild-show) :is(.pcard,.hfilt,.hgrid,h3){margin-inline:9px}
+#main:has(.guild-five) .guild-skills{padding-bottom:6px}
+#main:has(.guild-five) :is(.pcard,.hfilt,.hgrid,h3){margin-inline:9px}
 #main:has(.expedition),#bpane:not(:empty){background:#281719}
 #main:has(.altar){background:#2b1917}
 #main:has(.altar)>.hgrid{padding-inline:10px}
