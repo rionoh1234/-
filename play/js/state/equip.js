@@ -168,9 +168,11 @@
     for (const p of C.EQ_PARTS) { let best = G.eqOn(s, p), bs = G.eqScore(s, best); for (const it of eq.items) if (it.p === p && G.eqScore(s, it) > bs + 1e-9) { best = it; bs = G.eqScore(s, it); } if (best && eq.on[p] !== best.id) { eq.on[p] = best.id; n++; } }
     return n;
   };
+  const eqWorse = (s, it) => !G.eqIsOn(s, it) && !it.lk && it.g < 3 && G.eqScore(s, it) <= G.eqScore(s, G.eqOn(s, it.p));
+  G.eqWorseCount = function (s) { return G.ensureEq(s).items.filter(it => eqWorse(s, it)).length; };
   G.eqSalvageWorse = function (s) { // 장착 장비보다 점수 낮은 가방 장비 일괄 분해(잠금·유니크 이상 제외 — 유니크는 장비 조합 재료, 2026-12-03 사용자 '하위 분해하랬더니 유니크까지')
     const eq = G.ensureEq(s); let n = 0, stone = 0;
-    for (const it of eq.items.slice()) if (!G.eqIsOn(s, it) && !it.lk && it.g < 3 && G.eqScore(s, it) <= G.eqScore(s, G.eqOn(s, it.p))) { stone += G.eqSalvageOne(s, it); n++; }
+    for (const it of eq.items.slice()) if (eqWorse(s, it)) { stone += G.eqSalvageOne(s, it); n++; }
     return { n, stone };
   };
   G.eqDrop = function (s, stage, rng) { // 스테이지 보스 처치 시
