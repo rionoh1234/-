@@ -82,6 +82,7 @@ function renderEqGacha(m) {
     <div class="card eqsl"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${eq.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
       <div class="eqrate">${C.EQ_GRADES.slice(0, rate.length).map((g, i) => `<span class="eqg${i}">${g} ${rate[i]}%</span>`).join('')}</div></div>
     <div class="pullbtns three">${btn(1)}${btn(10, 'p')}${btn(100)}</div>
+    <div class="row" style="gap:8px;margin:10px 0 6px;align-items:center"><span class="tiny" style="flex:1">자동 분해</span><div class="seg">${[-1, 0, 1, 2].map(g => `<button class="${eq.salv === g ? 'on' : ''}" data-salv="${g}">${g < 0 ? '끔' : C.EQ_GRADES[g] + (g ? ' 이하' : '')}</button>`).join('')}</div></div>
     <div class="card" style="margin-top:10px"><div class="pity"><div class="lbl"><b>천장 게이지</b><span><em>${C.EQ_PITY - (eq.pity || 0)}회</em> 남음 · ${eq.pity || 0} / ${C.EQ_PITY}</span></div><div class="bar"><i style="width:${(eq.pity || 0) / C.EQ_PITY * 100}%"></i></div></div></div>
     <div class="summon-sky" aria-hidden="true">${C.EQ_PARTS.map(part => {
       const item = EQ_UNIQUES.find(u => u.p === part && u.g === 4 && EQ_ICO.has(u.id));
@@ -89,6 +90,7 @@ function renderEqGacha(m) {
     }).join('')}</div>
     ${legDex()}
     <div id="eqres" class="pullres"></div>`;
+  m.querySelectorAll('button[data-salv]').forEach(x => x.onclick = () => { eq.salv = +x.dataset.salv; save(); render(); });
   m.querySelectorAll('button[data-eqpull]').forEach(x => x.onclick = () => { const r = G.eqPull(S, +x.dataset.eqpull); if (!r) return; lastEqPull = r; save(true); if (r.some(z => z.equipped)) partyChanged(true); renderTop(); render(); });
   if (!lastEqPull && eq.last && eq.last.length) lastEqPull = eq.last.map(x => ({ it: G.eqItem(S, x.id) || { id: x.id, g: x.g, p: x.p, u: x.u }, kept: !!x.k, stone: x.st }));
   if (lastEqPull) showEqPull(lastEqPull);
