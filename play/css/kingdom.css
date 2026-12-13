@@ -92,3 +92,5 @@
 #main:has(.altar){background:#2b1917}
 #main:has(.altar)>.hgrid{padding-inline:10px}
 #main[data-screen=challenge] .dgban .acts button{flex:none}
+/* 영웅 창의 레벨업(+1·모두·승급)·전용장비(변경·장착) 버튼: 위의 #modal-box .btn 공통 규칙(flex:1, 42px)에 늘어나지 않게 작게 고정(2026-12-13 사용자 '버튼이 너무 큼') */
+#modal-box :is(.lvrow,.exslot .sh) .btn{flex:none;min-height:30px;padding:0 10px;font-size:12px}#modal-box .exslot .sh .btn{margin-left:auto}
