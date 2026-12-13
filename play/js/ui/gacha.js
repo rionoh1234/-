@@ -21,19 +21,20 @@ function renderGacha(m) {
   if (gachaView === 'ex') { renderExGacha(m); bindViewSeg(m, 'gv', v => gachaView = v); return; }
   const g = gachaPicks('');
   const elemCards = C.ELEMS.map(e => { const x = gachaPicks(e); return `<div class="gcard e-${e}"><div class="gh"><div class="gt"><b>${elemDot(e)}${C.ELEM_NAME[e]} 소환</b><span class="tiny num">★3 ${x.all.length - x.miss.length}/${x.all.length}</span></div><div class="gsp">${x.pick.slice(0, 3).map(c => `<img src="${imgOf(c.id)}" alt="${c.name}" class="${S.heroes[c.id] ? 'has' : ''}">`).join('')}</div></div>${pullBtns(e, 'sm')}</div>`; }).join('');
-  m.innerHTML = `${viewSeg('hero', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}${(() => { const pk = G.pickup(); if (!pk) return '<div class="summon-sky"></div>'; const c = byId(pk.id); const hrs = Math.max(1, Math.ceil((pk.until - Date.now()) / 3600000)); const share = C.PICKUP_MULT / (g.all.length - 1 + C.PICKUP_MULT);
+  m.innerHTML = `${viewSeg('hero', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}
+    ${(() => { const lv = C.gachaLv(S.pulls), next = C.GACHA_SLV[lv], prev = C.GACHA_SLV[lv - 1], rt = C.gachaRate(S.pulls), prog = next ? (S.pulls - prev) / (next - prev) : 1;
+      return `<div class="card eqsl"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${S.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
+        <div class="eqrate"><span style="color:var(--gold3)">★3 ${+(rt[3] * 100).toFixed(2)}%</span><span style="color:var(--crys2)">★2 ${+(rt[2] * 100).toFixed(1)}%</span><span>★1 ${+(rt[1] * 100).toFixed(1)}%</span></div></div>`; })()}
+    ${pullBtns('')}
+    ${(() => { const pk = G.pickup(); if (!pk) return '<div class="summon-sky"></div>'; const c = byId(pk.id); const hrs = Math.max(1, Math.ceil((pk.until - Date.now()) / 3600000)); const share = C.PICKUP_MULT / (g.all.length - 1 + C.PICKUP_MULT);
       return `<div class="banner pick" data-pickup="${pk.id}"><img class="pil" src="${illOf(pk.id)}" alt="${c.name} 일러스트" style="transform:scale(${Math.max(1, (illCfg(pk.id).zoom || 1) * 0.85)});transform-origin:50% ${illCfg(pk.id).y == null ? 15 : illCfg(pk.id).y}%">
       <div class="tl"><span class="pill">픽업</span><span class="num">${hrs}시간</span></div>
       
       <div class="bt"><div class="row" style="justify-content:center;gap:6px;margin-bottom:4px">${stars(3)}<span class="role">${elemDot(c.elem)}${C.ELEM_NAME[c.elem]} · ${C.ROLE_KR[c.role]}</span>${S.heroes[pk.id] ? '<span class="role gold">보유</span>' : ''}</div><b>${c.name}</b>${sigOf(pk.id) ? '<span>「' + sigOf(pk.id).name + '」</span>' : ''}</div></div>`; })()}
-    ${(() => { const lv = C.gachaLv(S.pulls), next = C.GACHA_SLV[lv], prev = C.GACHA_SLV[lv - 1], rt = C.gachaRate(S.pulls), prog = next ? (S.pulls - prev) / (next - prev) : 1;
-      return `<div class="card eqsl" style="margin-top:10px"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${S.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
-        <div class="eqrate"><span style="color:var(--gold3)">★3 ${+(rt[3] * 100).toFixed(2)}%</span><span style="color:var(--crys2)">★2 ${+(rt[2] * 100).toFixed(1)}%</span><span>★1 ${+(rt[1] * 100).toFixed(1)}%</span></div></div>`; })()}
-    ${pullBtns('')}
-    <div id="gres" style="margin-top:10px"></div>
     ${wishCard()}
     <h3 style="margin-top:14px">속성 소환</h3>
-    ${elemCards}`;
+    ${elemCards}
+    <div id="gres" class="pullres"></div>`;
   const pickup = m.querySelector('[data-pickup]');
   if (pickup) {
     const inspect = document.createElement('button');
@@ -101,6 +102,6 @@ function reveal(id) {
   bindIllust($('#modal-box')); $('#rv-ok').onclick = () => openHero(id);
 }
 function showPull(r) {
-  $('#gres').innerHTML = `<div class="card" style="margin-bottom:10px;padding-top:8px"><h3 style="margin:0 0 6px">소환 결과</h3><div class="gacha-res" style="margin-top:0">${(() => { const cn = pullCnt(r); return r.map((x, i) => heroCard(x.id, { isNew: x.isNew, noParty: true, cnt: cn[i] }).replace('class="hcard', `style="animation-delay:${i * 90}ms" class="hcard`)).join(''); })()}</div></div>`;
+  $('#gres').innerHTML = `<div class="card" style="padding-top:8px"><h3 style="margin:0 0 6px">소환 결과</h3><div class="gacha-res" style="margin-top:0">${(() => { const cn = pullCnt(r); return r.map((x, i) => heroCard(x.id, { isNew: x.isNew, noParty: true, cnt: cn[i] }).replace('class="hcard', `style="animation-delay:${i * 90}ms" class="hcard`)).join(''); })()}</div></div>`;
   document.querySelectorAll('#gres .hcard').forEach(c => c.onclick = () => openHero(+c.dataset.id));
 }

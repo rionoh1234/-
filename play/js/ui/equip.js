@@ -79,16 +79,16 @@ function renderEqGacha(m) {
   const rate = C.EQ_RATE[lv - 1]; const cost = C.EQ_COST;
   const btn = (n, cls) => `<button class="btn ${cls || ''}" data-eqpull="${n}" ${S.crystal < cost * n ? 'disabled' : ''}>${n}회<span class="cost">${ico('crys')}${(cost * n).toLocaleString()}</span></button>`;
   m.innerHTML = `${viewSeg('equip', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}
-    <div class="summon-sky" aria-hidden="true">${C.EQ_PARTS.map(part => {
-      const item = EQ_UNIQUES.find(u => u.p === part && u.g === 4 && EQ_ICO.has(u.id));
-      return item ? eqIco({u:item.id}) : '';
-    }).join('')}</div>
     <div class="card eqsl"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${eq.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
       <div class="eqrate">${C.EQ_GRADES.slice(0, rate.length).map((g, i) => `<span class="eqg${i}">${g} ${rate[i]}%</span>`).join('')}</div></div>
     <div class="pullbtns three">${btn(1)}${btn(10, 'p')}${btn(100)}</div>
     <div class="card" style="margin-top:10px"><div class="pity"><div class="lbl"><b>천장 게이지</b><span><em>${C.EQ_PITY - (eq.pity || 0)}회</em> 남음 · ${eq.pity || 0} / ${C.EQ_PITY}</span></div><div class="bar"><i style="width:${(eq.pity || 0) / C.EQ_PITY * 100}%"></i></div></div></div>
-    <div id="eqres"></div>
-    ${legDex()}`;
+    <div class="summon-sky" aria-hidden="true">${C.EQ_PARTS.map(part => {
+      const item = EQ_UNIQUES.find(u => u.p === part && u.g === 4 && EQ_ICO.has(u.id));
+      return item ? eqIco({u:item.id}) : '';
+    }).join('')}</div>
+    ${legDex()}
+    <div id="eqres" class="pullres"></div>`;
   m.querySelectorAll('button[data-eqpull]').forEach(x => x.onclick = () => { const r = G.eqPull(S, +x.dataset.eqpull); if (!r) return; lastEqPull = r; save(true); if (r.some(z => z.equipped)) partyChanged(true); renderTop(); render(); });
   if (!lastEqPull && eq.last && eq.last.length) lastEqPull = eq.last.map(x => ({ it: G.eqItem(S, x.id) || { id: x.id, g: x.g, p: x.p, u: x.u }, kept: !!x.k, stone: x.st }));
   if (lastEqPull) showEqPull(lastEqPull);
@@ -105,7 +105,7 @@ function showEqPull(r) {
   const kept = r.filter(x => x.kept && G.eqItem(S, x.it.id)); const salv = r.filter(x => !x.kept); const stone = salv.reduce((a, x) => a + (x.stone || 0), 0);
   const list = kept.slice().sort((a, b) => b.it.g - a.it.g).slice(0, 30);
   const cnt = C.EQ_GRADES.map((g, i) => r.filter(x => x.it.g === i).length);
-  $('#eqres').innerHTML = `<div class="card" style="margin-top:10px"><h3 style="margin:0 0 6px">소환 결과 <span class="tiny">${r.length}개</span></h3>
+  $('#eqres').innerHTML = `<div class="card"><h3 style="margin:0 0 6px">소환 결과 <span class="tiny">${r.length}개</span></h3>
     <div class="eqrate" style="margin:0 0 8px">${cnt.map((n, i) => n ? `<span class="eqg${i}">${C.EQ_GRADES[i]} ${n}</span>` : '').join('')}${salv.length ? `<span>자동 분해 ${salv.length} · +${stone}${ico('est')}</span>` : ''}</div>
     <div class="eqbag">${list.map(x => eqCard(x.it, { small: true, isNew: true })).join('')}</div></div>`;
   document.querySelectorAll('#eqres .eqcard').forEach(x => x.onclick = () => openEqItem(+x.dataset.eqid));
@@ -154,19 +154,19 @@ function renderExGacha(m) {
   const lv = G.exSummonLv(S); const next = C.EX_SLV[lv], prev = C.EX_SLV[lv - 1]; const prog = next ? (ex.pulls - prev) / (next - prev) : 1; const rate = C.EX_RATE[lv - 1];
   const btn = (n, cls) => `<button class="btn ${cls || ''}" data-expull="${n}" ${!n3 || (S.xstone || 0) < C.EX_COST * n ? 'disabled' : ''}>${n}회<span class="cost">${ico('xst')}${(C.EX_COST * n).toLocaleString()}</span></button>`;
   m.innerHTML = `${viewSeg('ex', ['hero', '영웅 소환'], ['equip', '장비 소환'], 'gv', ['ex', '전용 소환'])}
-    <div class="summon-sky" aria-hidden="true">${Object.keys(S.heroes).map(Number).filter(G.exOk).slice(0, 3).map(id => `<img src="${imgOf(id)}" alt="">`).join('')}</div>
     <div class="card eqsl"><div class="lbl"><b>소환 Lv.${lv}</b><span class="num">${next ? `${ex.pulls - prev} / ${next - prev}` : 'MAX'}</span></div><div class="bar"><i style="width:${Math.min(100, prog * 100)}%"></i></div>
       <div class="eqrate">${C.EQ_GRADES.slice(0, rate.length).map((g, i) => `<span class="eqg${i}">${g} ${rate[i]}%</span>`).join('')}</div></div>
     <div class="pullbtns three">${btn(1)}${btn(10, 'p')}${btn(50)}</div>
     <div class="row" style="gap:8px;margin:10px 0 6px;align-items:center"><span class="tiny" style="flex:1">자동 분해</span><div class="seg">${[-1, 0, 1, 2, 3].map(g => `<button class="${ex.salv === g ? 'on' : ''}" data-xsalv="${g}">${g < 0 ? '끔' : C.EQ_GRADES[g] + (g ? ' 이하' : '')}</button>`).join('')}</div></div>
     ${(() => { const d = G.exDupCount(S), w = G.exWorseCount(S); return `<div class="row" style="gap:6px"><button class="btn s" id="ex-salvall" style="flex:1" ${w ? '' : 'disabled'}>일괄 분해<span class="cost num">${w}</span></button><button class="btn s" id="ex-tidy" style="flex:1" ${d ? '' : 'disabled'}>중복 정리<span class="cost num">${d}</span></button></div>`; })()}
-    <div id="exres"></div>`;
+    <div class="summon-sky" aria-hidden="true">${Object.keys(S.heroes).map(Number).filter(G.exOk).slice(0, 3).map(id => `<img src="${imgOf(id)}" alt="">`).join('')}</div>
+    <div id="exres" class="pullres"></div>`;
   m.querySelectorAll('button[data-xsalv]').forEach(x => x.onclick = () => { ex.salv = +x.dataset.xsalv; save(); render(); });
   $('#ex-salvall').onclick = () => { const r = G.exSalvageWorse(S); if (!r.n) return; save(); toast(`${r.n}개 분해 +${fmt(r.stone)}${ico('xst')}`); renderTop(); render(); };
   $('#ex-tidy').onclick = () => { const r = G.exTidy(S); if (!r.lb && !r.n) return; save(); partyChanged(true); toast(`돌파 ${r.lb} · 분해 ${r.n} +${r.stone}${ico('xst')}`); renderTop(); render(); };
   m.querySelectorAll('button[data-expull]').forEach(x => x.onclick = () => { const r = G.exPull(S, +x.dataset.expull); if (!r) return; lastExPull = r; save(true); if (r.some(z => z.equipped)) partyChanged(true); renderTop(); render(); });
   if (lastExPull) { const r = lastExPull; const kept = r.filter(x => x.kept && G.exItem(S, x.it.id)); const salv = r.filter(x => !x.kept); const stone = salv.reduce((a, x) => a + (x.stone || 0), 0);
-    $('#exres').innerHTML = `<div class="card" style="margin-top:10px"><h3 style="margin:0 0 6px">소환 결과 <span class="tiny">${r.length}개</span></h3><div class="eqrate" style="margin:0 0 8px">${C.EQ_GRADES.map((g, i) => { const n = r.filter(x => x.it.g === i).length; return n ? `<span class="eqg${i}">${g} ${n}</span>` : ''; }).join('')}${salv.length ? `<span>자동 분해 ${salv.length} · +${stone}${ico('xst')}</span>` : ''}</div>
+    $('#exres').innerHTML = `<div class="card"><h3 style="margin:0 0 6px">소환 결과 <span class="tiny">${r.length}개</span></h3><div class="eqrate" style="margin:0 0 8px">${C.EQ_GRADES.map((g, i) => { const n = r.filter(x => x.it.g === i).length; return n ? `<span class="eqg${i}">${g} ${n}</span>` : ''; }).join('')}${salv.length ? `<span>자동 분해 ${salv.length} · +${stone}${ico('xst')}</span>` : ''}</div>
       <div class="eqbag">${kept.slice().sort((a, b) => b.it.g - a.it.g).slice(0, 30).map(x => exCard(x.it, { small: true, isNew: true, who: true, on: G.exIsOn(S, x.it) })).join('')}</div></div>`;
     document.querySelectorAll('#exres .eqcard[data-exid]').forEach(x => x.onclick = () => openExItem(+x.dataset.exid)); }
 }

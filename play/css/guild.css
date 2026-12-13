@@ -100,3 +100,10 @@ body:has(.altar) .powpop b{font-size:16px}
 .battle-details{position:absolute;left:3%;bottom:calc(var(--strip-h,120px) + 14px);background:#27191aca;color:#ffefc7;border:1px solid #f3bc62;border-radius:6px;padding:4px 10px;font-size:12px;z-index:2}   /* 2026-12-12: 장면이 낮아져 보스 띠와 겹치던 것을 출전 줄 바로 위 왼쪽으로(오른쪽은 궁극기 띠의 글자와 겹침)(--strip-h는 battle.js fitField) */
 .detailed #pstrip .ps :is(.dm,.sks,.bf){display:flex}.detailed #pstrip .ps .hero-hp{display:block}   /* 상세에서는 버프 줄을 비어 있어도 잡아 둠(출전 줄 높이가 전투 중에 변하지 않게) */
 .detailed .battle-details{background:#814a18}
+/* 소환 화면(2026-12-13): 소환 레벨은 작은 글씨 한 줄(사용자 '소환 레벨은 중요치 않음'), 소환 결과는 창 맨 아래에 고정 */
+#main[data-screen=gacha] .card.eqsl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 9px;margin:6px 0 0;background:#1d1220d9;border:0;box-shadow:none;border-radius:6px}
+#main[data-screen=gacha] .eqsl .lbl{margin:0;gap:6px;font-size:11px}#main[data-screen=gacha] .eqsl .lbl b{font-size:11px;color:#fff2cf}
+#main[data-screen=gacha] .eqsl .bar{display:none}#main[data-screen=gacha] .eqsl .eqrate{margin:0;font-size:11px;gap:2px 8px}
+.pullres{position:sticky;bottom:-24px;z-index:6;margin-top:10px;max-height:40dvh;overflow-y:auto;background:#24151a;border-radius:9px}.pullres:empty{display:none}#gres{max-height:46dvh}
+.pullres .gacha-res{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#main[data-screen=gacha]>.row>.tiny{color:#fff2cf;text-shadow:0 1px 2px #000}
