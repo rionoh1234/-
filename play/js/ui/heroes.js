@@ -103,7 +103,7 @@ function openHero(id) {
     ${setChips(id)}${sig ? `<div class="lore">${sig.intro}</div>` : ''}
     `);
   bindIllust($('#modal-box'));
-  { const bx = $('#modal-box'), il = bx.querySelector('.illust'); const over = bx.scrollHeight - bx.clientHeight; if (il && over > 0) il.style.height = Math.max(300, il.offsetHeight - over) + 'px'; }   // 한 화면에 들어가게: 넘치는 만큼 일러스트 높이를 줄임(2026-10-30)
+  { const bx = $('#modal-box'), il = bx.querySelector('.illust'), fold = bx.querySelector('.exslot, .actions'); if (il && fold) { const gap = bx.getBoundingClientRect().bottom - fold.getBoundingClientRect().top; if (gap > 0) il.style.height = il.offsetHeight + gap + 8 + 'px'; } }   // 일러스트를 키워 전용장비(없으면 버튼 줄)가 창 아래로 내려가 넘겨야 보이게(2026-12-13 사용자 '일러를 더 크게, 전용장비는 밑으로 내려야 보이도록'). 예전(10-30)에는 반대로 한 화면에 들어가게 줄였음
   document.querySelectorAll('#modal .setchip').forEach(b => b.onclick = () => { closeModal(); codexF.view = 'sets'; codexF.focus = b.dataset.set; setTab('codex'); });
   const re = () => { const sc = $('#modal-box').scrollTop; partyChanged(); renderTop(); openHero(id); $('#modal-box').scrollTop = sc; };
   $('#skup').onclick = () => { G.skillUp(S, id); re(); };
