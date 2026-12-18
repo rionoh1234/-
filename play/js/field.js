@@ -189,6 +189,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     if (false && f.chargeT > 0) { f.chargeT = 0; f.chT = Math.max(C.GIM.frenzy.every, C.GIM.frenzy.stagger || 0);   /* 2026-11-20: 격분은 실명(빛)으로만 저지 — 기절은 일반 적에게만. 저지당하면 한동안 다시 모으지 못함(기절 스킬 쿨타임 30~39초에 맞춤 — 기절 영웅 1명이면 계속 막을 수 있게) */ text(st, f.x, f.y - 62, '저지!', 'crit'); fx(st, { type: 'stun', x: f.x, y: f.y - 40, ttl: 1.2 }); st.events.push({ t: 'interrupt' }); }
     return false;
   }
+  const ROLE_ORD = { sup: 1, tank: 2, heal: 3, dps: 4 };   // 한 틱 안에서 영웅이 행동하는 순서(치유는 사용자 미지정 → 수호 다음)
   const DEF_T = { guard: 1, taunt: 1, heal: 1, healall: 1, sanctuary: 1, shield: 1, bless: 1, guardall: 1 };
   const GKEY = { armor: 'burnT', regen: 'bleedT', barrier: 'comboT', rampage: 'frzT', frenzy: 'blindT' };
   const cntSk = (u, sk, g) => { const c = sk._ga || (sk._ga = {}); if (c[g] === undefined) c[g] = C.gimAnswer(g, [sk], u.elem); return c[g]; };
@@ -539,7 +540,7 @@ const HEAL_SK = new Set(['heal', 'healall', 'sanctuary', 'bless', 'shield', 'res
     }
     { const ms = alive(st.mobs); const tx = ms.length ? Math.max(120, Math.min(W - 40, Math.min.apply(null, ms.map(m => m.x)) - 26)) : 200;
       st.frontX = st.frontX == null ? 120 : st.frontX + (tx - st.frontX) * Math.min(1, dt * 1.2); }
-    for (const h of st.heroes) heroAct(st, h, dt);
+    for (const h of st.heroes.slice().sort((a, b) => (ROLE_ORD[a.role] || 9) - (ROLE_ORD[b.role] || 9))) heroAct(st, h, dt);   // 2026-12-19 사용자 '지원 1순위 수호 2순위 딜 3순위': 같은 순간이면 지원 버프가 먼저 들어가 딜러 스킬이 버프를 받음(예전엔 편성 칸 순서)
     for (const m of st.mobs) if (!m.dead) mobAct(st, m, dt);
     separate(st);
     // 투사체
