@@ -219,13 +219,14 @@
     const eq = G.ensureEq(s); eq.items = eq.items.filter(x => x !== mat); s.crystal -= C.MYTH_LB.cost; it.lb = (it.lb || 0) + 1; return { ok: true, lb: it.lb };
   };
   // 장비 조합(유니크 → 레전드)
-  G.eqFuseMats = function (s, part) { const eq = G.ensureEq(s); return eq.items.filter(x => x.g === 3 && x.p === part && !x.lk && !G.eqIsOn(s, x)).sort((a, b) => G.eqScore(s, a) - G.eqScore(s, b)); };
+  G.eqFuseMats = function (s, part) { const eq = G.ensureEq(s); return eq.items.filter(x => x.g === 3 && x.p === part && !x.lk).sort((a, b) => G.eqScore(s, a) - G.eqScore(s, b)); };
   G.eqFuse = function (s, ids, rng) {
     rng = rng || Math.random; const eq = G.ensureEq(s); const N = C.EQ_FUSE.need;
     const mats = ids.map(id => G.eqItem(s, id)); if (mats.length !== N || mats.some(x => !x)) return { err: '재료가 부족합니다' };
-    const part = mats[0].p; if (mats.some(x => x.g !== 3 || x.p !== part || x.lk || G.eqIsOn(s, x)) || new Set(ids).size !== N) return { err: '같은 부위 유니크 ' + N + '개가 필요합니다' };
+    const part = mats[0].p; if (mats.some(x => x.g !== 3 || x.p !== part || x.lk) || new Set(ids).size !== N) return { err: '같은 부위 유니크 ' + N + '개가 필요합니다' };
+    const wasOn = mats.some(x => G.eqIsOn(s, x)); if (wasOn) delete eq.on[part];   // 2026-12-19 사용자 '낀 것까지 재료로': 장착 중인 유니크도 재료 — 결과물(레전드 또는 남은 1개)을 그 자리에 장착
     eq.items = eq.items.filter(x => !mats.includes(x)); s.stats = s.stats || {}; s.stats.eqFuse = (s.stats.eqFuse || 0) + 1;
-    if (rng() >= C.EQ_FUSE.rate) { const keep = mats.slice().sort((a, b) => G.eqScore(s, b) - G.eqScore(s, a))[0]; eq.items.push(keep); return { fail: true, kept: keep }; }
+    if (rng() >= C.EQ_FUSE.rate) { const keep = mats.slice().sort((a, b) => G.eqScore(s, b) - G.eqScore(s, a))[0]; eq.items.push(keep); if (wasOn) eq.on[part] = keep.id; return { fail: true, kept: keep }; }
     const it = G.eqMake(s, 4, rng, part); G.eqAdd(s, it); return { ok: true, it };
   };
   G.eqDexBonus = function (s) { const eq = G.ensureEq(s); const nl = Object.keys(eq.dex).filter(id => (G.eqUnique(+id) || {}).g === 4).length, nm = Object.keys(eq.mdex || {}).length; const v = C.EQ_DEX_BONUS.leg * nl + C.EQ_DEX_BONUS.myth * nm; return { nl, nm, v }; };

@@ -52,7 +52,7 @@ function renderEqFusion(m) {
       <div class="fnote"><b class="eqg4">${C.EQ_PART[P].kr} 레전드</b> <span class="num">${own}/${legs.length}</span> · <b class="num">${Math.round(C.EQ_FUSE.rate * 100)}%</b></div>
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="efuse-auto" ${cands.length < N ? 'disabled' : ''} style="flex:1">자동 선택</button><button class="btn p" id="efuse-go" ${ready ? '' : 'disabled'} style="flex:1.4">조합하기<span class="cost">선택 ${fuse.esel.length}/${N}</span></button></div></div>
     <h3>재료 유니크 <span class="muted num">${cands.length}</span></h3>
-    <div class="eqbag">${cands.map(it => eqCard(it, { small: true, noCmp: true }).replace('class="eqcard', `class="eqcard ${fuse.esel.includes(it.id) ? 'fsel' : ''}`)).join('')}</div>`;
+    <div class="eqbag">${cands.map(it => eqCard(it, { small: true, noCmp: true, on: G.eqIsOn(S, it) }).replace('class="eqcard', `class="eqcard ${fuse.esel.includes(it.id) ? 'fsel' : ''}`)).join('')}</div>`;
   m.querySelectorAll('.fchip[data-epart]').forEach(b => b.onclick = () => { fuse.part = b.dataset.epart; fuse.esel = []; render(); });
   bindEmode(m);
   m.querySelectorAll('.eqbag .eqcard[data-eqid]').forEach(c => c.onclick = () => { const id = +c.dataset.eqid; if (fuse.esel.includes(id)) fuse.esel = fuse.esel.filter(x => x !== id); else if (fuse.esel.length < N) fuse.esel.push(id); render(); });
